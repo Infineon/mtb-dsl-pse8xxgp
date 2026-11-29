@@ -77,7 +77,11 @@ endif
 #
 # Define the default device mode
 #
+ifeq ($(MTB_RECIPE__CORE),CM33)
 VCORE_ATTRS?=SECURE
+else
+VCORE_ATTRS?=
+endif
 
 ifeq ($(APPTYPE), ram)
 _MTB_RECIPE__APPTYPE_DIR:=ram

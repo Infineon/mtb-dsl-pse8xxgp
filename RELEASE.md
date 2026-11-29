@@ -1,9 +1,23 @@
-# ModusToolbox™ PSE8xxGP Device Support Library 1.8.0
+# ModusToolbox™ PSE8xxGP Device Support Library 1.9.0
 ## What's Included?
 
 Refer to the [README.md](./README.md) for a complete description of the ModusToolbox™ PSE8xxGP Device Support Library.
 
 ## Change log
+### v1.9.0
+#### Personality updates
+* Added an informational message to the power personality stating that `CLK_LF` must be enabled to reduce power consumption in Deep Sleep mode.
+#### Make updates
+* Added DWARF debug information for assembly sources in Debug builds using Arm Toolchain for Embedded.
+* Updated Debug builds using Arm Toolchain for Embedded to use `-Og` instead of `-O0`.
+* Added DWARF debug information for ARM assembler sources (.s and .S) in Debug configurations to enable source-level assembly debugging.
+* Added TrustZone veneer defaults for `CM33_0` and validation for conflicting `VCORE_ATTRS` settings.
+* Fixed soft-float configuration for ARM and IAR toolchains for the ARM Cortex-M33 core. `VFP_SELECT=softfloat` builds no longer select the FPv5-SP hardware FPU.
+* Updated IAR toolchain flags to stop forcing --no_dwarf4 and use the compiler default DWARF format.
+* Renamed the Advanced KitProg3 Programming task to Advanced Programming, extended it to J-Link probes, and added the matching Eclipse launch configuration.
+* Fixed the VS Code Advanced Programming task terminating ModusToolbox™ Programmer when its terminal closes on macOS/Linux.
+* Changed Eclipse combiner-signer launch configuration names to no longer include the combiner-signer configuration name. Single-core projects now use the application name, and multi-core projects use the project name.
+
 ### v1.8.0
 #### Driver updates
 * Added Cy_SysClk_PllIsConfigured() to distinguish configured PLLs from unconfigured PLLs, including when a configured PLL is disabled.
@@ -114,8 +128,8 @@ This version of the ModusToolbox™ PSE8xxGP Device Support Library 1.8.0 was va
 | GCC Compiler                                                                  | 14.2.1       |
 | IAR Compiler                                                                  | 9.70         |
 | ARM Compiler 6                                                                | 6.22         |
-| LLVM_ARM Compiler                                                             | 19.1.5       |
-| FreeRTOS                                                                      | 10.6.202     |
+| LLVM_ARM Compiler                                                             | 22.1.0       |
+| FreeRTOS                                                                      | 10.6.203     |
 
 ## More information
 

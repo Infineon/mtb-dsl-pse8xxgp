@@ -1,5 +1,5 @@
         {
-            "name": "&&MTB_COMBINE_SIGN_&&IDX&&_CONFIG_NAME&& Launch PSOCE84 &&_MTB_RECIPE__TARGET_PROCESSOR_NAME&& (JLink)",
+            "name": "Launch PSOCE84 &&_MTB_RECIPE__TARGET_PROCESSOR_NAME&& (JLink)",
             "type": "cortex-debug",
             "request": "launch",
             "cwd": "${workspaceFolder}",
@@ -30,7 +30,7 @@
             }
         },
         {
-            "name": "&&MTB_COMBINE_SIGN_&&IDX&&_CONFIG_NAME&& Attach PSOCE84 &&_MTB_RECIPE__TARGET_PROCESSOR_NAME&& (JLink)",
+            "name": "Attach PSOCE84 &&_MTB_RECIPE__TARGET_PROCESSOR_NAME&& (JLink)",
             "type": "cortex-debug",
             "request": "attach",
             "cwd": "${workspaceFolder}",

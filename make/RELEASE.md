@@ -13,9 +13,20 @@ This release of the PSOC™ Edge GNU make build recipe includes complete support
     * GCC
     * IAR
     * ARM Compiler 6
-    * LLVM Embedded Toolchain for Arm
+    * Arm Toolchain for Embedded
 
 ### What Changed?
+#### v2.3.6
+* Added DWARF debug information for assembly sources in Debug builds using Arm Toolchain for Embedded.
+* Updated Debug builds using Arm Toolchain for Embedded to use `-Og` instead of `-O0`.
+* Added DWARF debug information for ARM assembler sources (.s and .S) in Debug configurations to enable source-level assembly debugging.
+* Added TrustZone veneer defaults for `CM33_0` and validation for conflicting `VCORE_ATTRS` settings.
+* Fixed soft-float configuration for ARM and IAR toolchains for the ARM Cortex-M33 core. `VFP_SELECT=softfloat` builds no longer select the FPv5-SP hardware FPU.
+* Updated IAR toolchain flags to stop forcing --no_dwarf4 and use the compiler default DWARF format.
+* Renamed the Advanced KitProg3 Programming task to Advanced Programming, extended it to J-Link probes, and added the matching Eclipse launch configuration.
+* Fixed the VS Code Advanced Programming task terminating ModusToolbox™ Programmer when its terminal closes on macOS/Linux.
+* Changed Eclipse combiner-signer launch configuration names to no longer include the combiner-signer configuration name. Single-core projects now use the application name, and multi-core projects use the project name.
+
 #### v2.3.5
 * Fixed MVE_SELECT auto-selection not taking effect for `VFP_SELECT=softfloat` on Cortex-M55.
 * Added Arm Toolchain for Embedded 22.1.0 support.
@@ -52,9 +63,9 @@ This version of the PSOC™ Edge build system was validated for compatibility wi
 
 | Software and Tools                        | Version |
 | :---                                      | :----:  |
-| ModusToolbox™ Software Environment        | 3.8     |
+| ModusToolbox™ Software Environment        | 3.9     |
 | GCC Compiler                              | 14.2.1  |
-| LLVM Compiler                             | 22.1.0  |
+| Arm Toolchain for Embedded                | 22.1.0  |
 | IAR Compiler                              | 9.70.2  |
 | ARM Compiler                              | 6.22    |
 

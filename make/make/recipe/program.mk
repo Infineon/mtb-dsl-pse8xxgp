@@ -28,37 +28,37 @@ ifeq ($(WHICHFILE),true)
 $(info Processing $(lastword $(MAKEFILE_LIST)))
 endif
 
+_MTB_RECIPE__ADVANCED_PROGRAM_SUPPORTS_JLINK:=true
 include $(MTB_TOOLS__RECIPE_DIR)/make/recipe/program_common.mk
 
 _MTB_RECIPE__OPENOCD_DEBUG_PREFIX=$(_MTB_RECIPE__OPENOCD_CHIP_NAME).cm33 configure -rtos auto -rtos-wipe-on-reset-halt 1; gdb_breakpoint_override hard;
 
 _MTB_RECIPE__OPENOCD_SYMBOL_IMG=$(_MTB_RECIPE__LAST_CONFIG_TARG_FILE)
-_MTB_RECIPE__OPENOCD_PROGRAM_IMG=$(_MTB_RECIPE__LAST_CONFIG_PROG_FILE)
 
-# Use combiner-signer hex file if specified
+# Used by defines.mk and recipe_ide.mk for Eclipse/IDE export
 _MTB_RECIPE__COMBINE_SIGN_IDX=$(lastword $(MTB_COMBINE_SIGN_$(notdir $(realpath $(MTB_TOOLS__PRJ_DIR)))_HEX_FILES))
-ifneq ($(MTB_COMBINE_SIGN_$(_MTB_RECIPE__COMBINE_SIGN_IDX)_HEX_PATH),)
-_MTB_RECIPE__OPENOCD_PROGRAM_IMG=$(MTB_COMBINE_SIGN_$(_MTB_RECIPE__COMBINE_SIGN_IDX)_HEX_PATH)
-endif
 
-# Multi-core application programming: always use combined HEX image
-ifneq ($(_MTB_RECIPE__APP_HEX_FILE),)
-_MTB_RECIPE__OPENOCD_PROGRAM_IMG=$(_MTB_RECIPE__APP_HEX_FILE)
-endif
-
-# Use custom HEX image when PROG_FILE was provided by the user
-ifneq ($(PROG_FILE),)
-_MTB_RECIPE__OPENOCD_PROGRAM_IMG=$(PROG_FILE)
-endif
+# Programming image selection (priority high to low):
+# 1) User override (PROG_FILE)
+# 2) Multi-core combined hex (_MTB_RECIPE__APP_HEX_FILE) — set only when MTB_APPLICATION_SUBPROJECTS is passed (qprogram flow)
+# 3) Combiner-signer per-project hex (MTB_COMBINE_SIGN_<prj>_HEX_FILES) — used by qprogram_proj
+# 4) Default: last built project hex
+_MTB_RECIPE__OPENOCD_PROGRAM_IMG=$(or \
+    $(PROG_FILE),\
+    $(_MTB_RECIPE__APP_HEX_FILE),\
+    $(MTB_COMBINE_SIGN_$(lastword $(MTB_COMBINE_SIGN_$(notdir $(realpath $(MTB_TOOLS__PRJ_DIR)))_HEX_FILES))_HEX_PATH),\
+    $(_MTB_RECIPE__LAST_CONFIG_PROG_FILE))
 
 ifneq ($(MTB_ERASE_EXT_MEM),)
 # Extract address ranges from qspi_config.cfg
-_MTB_RECIPE__JLINK_ERASE_EXT_MEM=$(shell awk '/^[^#]*addr/ { \
-                          addr = strtonum("0x" substr($$3, 3)); \
-                          size = strtonum("0x" substr($$5, 3)); \
-                          end_addr = addr + size - 1; \
-                          printf("Erase 0x%x, 0x%x|", addr, end_addr); \
+_MTB_RECIPE__JLINK_ERASE_EXT_MEM=$(shell awk '$$1 ~ /^[0-9]+$$/ && $$2 == "{addr" { \
+                          for (k = 0; k < 2; k++) { \
+                              s = tolower(k ? $$5 : $$3); sub(/^0x/, "", s); sub(/[^0-9a-f].*$$/, "", s); v[k] = 0; \
+                              for (i = 1; i <= length(s); i++) v[k] = v[k] * 16 + index("0123456789abcdef", substr(s, i, 1)) - 1; \
+                          } \
+                          printf("Erase 0x%x, 0x%x|", v[0], v[0] + v[1] - 1); \
                           }' $(_MTB_RECIPE__OPENOCD_QSPI_CFG_PATH)/qspi_config.cfg)
+
 endif
 
 ifeq ($(APPTYPE),ram)
@@ -99,7 +99,7 @@ _MTB_RECIPE__JLINK_DEBUG_ARGS=-if $(_MTB_RECIPE__PROBE_INTERFACE) -device $(_MTB
 
 CY_QSPI_FLM_DIR_OUTPUT?=$(CY_QSPI_FLM_DIR)
 
-# Advanced KitProg3 Programming extra arguments
+# Advanced Programming extra arguments
 # Use CY_DBG_CERTIFICATE_PATH if user-provided; otherwise default based on project structure.
 _MTB_RECIPE__DBG_CERT_FOR_ADVANCED_PROGRAM:=$(CY_DBG_CERTIFICATE_PATH)
 ifeq ($(_MTB_RECIPE__DBG_CERT_FOR_ADVANCED_PROGRAM),)
@@ -108,7 +108,14 @@ ifneq (,$(_MTB_RECIPE__IS_MULTI_CORE_APPLICATION))
 _MTB_RECIPE__DBG_CERT_FOR_ADVANCED_PROGRAM:=../packets/debug_token.bin
 endif
 endif
-_MTB_RECIPE__ADVANCED_PROGRAM_EXTRA_ARGS:=--debug-cert="$(call mtb__path_normalize,$(_MTB_RECIPE__DBG_CERT_FOR_ADVANCED_PROGRAM))" --qspi-flm "$(call mtb__path_normalize,$(patsubst %/,%,$(CY_QSPI_FLM_DIR_OUTPUT))/PSE84_SMIF.FLM)"
+_MTB_RECIPE__ADVANCED_PROGRAM_EXTRA_ARGS:=--debug-cert="$(call mtb__path_normalize,$(_MTB_RECIPE__DBG_CERT_FOR_ADVANCED_PROGRAM))" --qspi-flm "$(call mtb__path_normalize,$(patsubst %/,%,$(CY_QSPI_FLM_DIR_OUTPUT))/$(_MTB_RECIPE__OPENOCD_FLM_NAME))"
+
+# For J-Link, mtb-programmer accepts the J-Link device alias in place of the MPN.
+# --debug-cert and --qspi-flm are supported for J-Link as well, so the extra
+# arguments are identical to the KitProg3 ones.
+ifeq ($(_MTB_RECIPE__PROGRAM_INTERFACE_SUBDIR),JLink)
+_MTB_RECIPE__ADVANCED_PROGRAM_MPN:=$(_MTB_RECIPE__JLINK_DEVICE_CFG_PROGRAM)
+endif
 
 ################################################################################
 # Include device specific programming makefile

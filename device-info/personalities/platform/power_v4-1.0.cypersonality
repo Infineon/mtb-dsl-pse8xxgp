@@ -31,7 +31,7 @@
     <Const id='BACKUPSRC' value='VDDD'/>
     <Const id='MIN_CURR_REGULATOR' value='CY_SYSPM_LDO_MODE_NORMAL'/>
   </Constants>
-  
+
   <FittingRules>
     <MappingRules>
       <IpBlock name='mxs22srss' />
@@ -200,10 +200,18 @@
                                                (idlePwrMode eq CY_CFG_PWR_MODE_DEEPSLEEP_RAM)  ? "PPU_V1_MODE_MEM_RET" :
                                                (idlePwrMode eq CY_CFG_PWR_MODE_DEEPSLEEP_OFF)  ? "PPU_V1_MODE_OFF"     :
                                                                                                  "PPU_V1_MODE_OFF" }`' />
+
+    <!-- MXS22SRSS v1: the DeepSleep low-power bandgap is clocked by CLK_LF -->
+    <Variable id='clkLfNeededInDeepSleep' value='`${(getVersion() eq 1) &amp;&amp;
+                                                    ((idlePwrMode eq CY_CFG_PWR_MODE_DEEPSLEEP) || (idlePwrMode eq CY_CFG_PWR_MODE_DEEPSLEEP_RAM) || (idlePwrMode eq CY_CFG_PWR_MODE_DEEPSLEEP_OFF)) &amp;&amp;
+                                                    hasBlock("srss[0].clock[0].lfclk[0]") &amp;&amp; !isBlockUsed("srss[0].clock[0].lfclk[0]")}`' />
   </Variables>
 
   <!-- Error checking -->
   <DRCs>
+    <DRC type='INFO' text='CLK_LF is disabled. The low-power bandgap used in System Deep Sleep modes requires CLK_LF to run, otherwise Deep Sleep current increases. Enable CLK_LF with a source that keeps running in System Deep Sleep. If that source is not needed in Hibernate, disable it before entering Hibernate.' condition='`${clkLfNeededInDeepSleep}`' location='srss[0].clock[0].lfclk[0]' >
+      <FixIt action='ENABLE_BLOCK' target='srss[0].clock[0].lfclk[0]' valid='`${hasBlock("srss[0].clock[0].lfclk[0]")}`' />
+    </DRC>
     <DRC type='ERROR' text='The input voltage of VDDD is set to `${vdddMv}` which is out of range. The value must be between 1700 and VDDA (`${vddaMv}`).' condition='`${(vdddMv &gt; vddaMv)}`' />
     <DRC type='ERROR' text='The input voltage of VDDIO0 is set to `${vddio0Mv}` which is out of range. The value must be between 1700 and VDDA (`${vddaMv}`).' condition='`${(vddio0Mv &gt; vddaMv)}`' />
     <DRC type='ERROR' text='The input voltage of VDDIO1 is set to `${vddio1Mv}` which is out of range. The value must be between 1700 and VDDA (`${vddaMv}`).' condition='`${(vddio1Mv &gt; vddaMv)}`' />

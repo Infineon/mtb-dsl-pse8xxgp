@@ -432,7 +432,7 @@ typedef struct
 
 #define CY_GPIO_IS_AMUX_SELECT_VALID(amuxBus)       ((CY_GPIO_AMUXBUSA       == (amuxBus)) || \
                                                      (CY_GPIO_AMUXBUSB       == (amuxBus)))
-
+ 
 #if !defined(CY_IP_MXS40IOSS)
 #define CY_GPIO_IS_HSIOM_SEC_VALID(secValue)      (0U == ((secValue) & (uint32_t)~CY_GPIO_HSIOM_SEC_MASK))
 #define CY_GPIO_IS_HSIOM_SEC_PORT_VALID(portMask) (0U == ((portMask) & (uint32_t)~CY_GPIO_PRT_PINS_MASK))
@@ -887,7 +887,7 @@ __STATIC_INLINE uint32_t Cy_GPIO_GetHSIOM_SecPin(GPIO_PRT_Type* base, uint32_t p
         portAddrSecHSIOM = (HSIOM_SECURE_PRT_Type*)(CY_SMIF_SECURE_HSIOM_BASE(base) + (CY_GPIO_SMIF_HSIOM_SEC_PRT_SECTION_SIZE * portNum));
     }
 #endif
-
+ 
     return (uint32_t)((HSIOM_SEC_PRT_NONSEC_MASK(portAddrSecHSIOM) >> pinNum) & CY_GPIO_HSIOM_SEC_MASK);
 #else
     /* Suppress a compiler warning about unused variables */
@@ -1000,7 +1000,7 @@ __STATIC_INLINE uint32_t Cy_GPIO_GetHSIOM_SecPort(GPIO_PRT_Type* base)
         portAddrSecHSIOM = (HSIOM_SECURE_PRT_Type*)(CY_SMIF_SECURE_HSIOM_BASE(base) + (CY_GPIO_SMIF_HSIOM_SEC_PRT_SECTION_SIZE * portNum));
     }
 #endif
-
+ 
     return (uint32_t)(HSIOM_SEC_PRT_NONSEC_MASK(portAddrSecHSIOM) & CY_GPIO_PRT_PINS_MASK);
 #else
     /* Suppress a compiler warning about unused variables */
@@ -1056,7 +1056,7 @@ __STATIC_INLINE void Cy_GPIO_SetHSIOM(GPIO_PRT_Type* base, uint32_t pinNum, en_h
         portAddrHSIOM = (HSIOM_PRT_V1_Type*)(CY_SMIF_HSIOM_BASE(base) + (CY_GPIO_SMIF_HSIOM_PRT_SECTION_SIZE * portNum));
     }
 #endif
-
+ 
     if(pinNum < CY_GPIO_PRT_HALF)
     {
         tempReg = HSIOM_PRT_PORT_SEL0(portAddrHSIOM) & ~(CY_GPIO_HSIOM_MASK << (pinNum << CY_GPIO_HSIOM_OFFSET));
@@ -1108,7 +1108,7 @@ __STATIC_INLINE en_hsiom_sel_t Cy_GPIO_GetHSIOM(GPIO_PRT_Type* base, uint32_t pi
         portAddrHSIOM = (HSIOM_PRT_V1_Type*)(CY_SMIF_HSIOM_BASE(base) + (CY_GPIO_SMIF_HSIOM_PRT_SECTION_SIZE * portNum));
     }
 #endif
-
+ 
 
     if(pinNum < CY_GPIO_PRT_HALF)
     {

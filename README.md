@@ -65,7 +65,7 @@ Refer to the kit user guide for power supply, debug probe (KitProg3/MiniProg4), 
 | GCC Compiler | 14.2.1 |
 | IAR Compiler | 9.70 |
 | ARM Compiler 6 | 6.22 |
-| LLVM_ARM Compiler | 19.1.5 |
+| LLVM_ARM Compiler | 22.1.0 |
 
 Development is supported in any IDE supported by ModusToolbox™ (for example, VS Code for ModusToolbox™ or Eclipse for ModusToolbox™), as well as from the command line. The DSL and all of its dependencies (`cmsis`, `device-db`, `core-make`, `async-transfer`, `mtb-srf`) are added automatically when a project is created; they are not added manually.
 

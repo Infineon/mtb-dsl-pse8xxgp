@@ -574,7 +574,7 @@ static cy_rslt_t cy_pdl_smif_srf_cl_inv_cache_impl_s(mtb_srf_input_ns_t* inputs_
 
     return status;
 }
-
+ 
 
 /* All operations for the SMIF submodule of the PDL module */
 mtb_srf_op_s_t _cy_pdl_smif_srf_operations[] =

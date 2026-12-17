@@ -56,6 +56,12 @@
   <ExposedMembers>
     <ExposedMember key='conversionMode'       paramId='conversionMode'/>
     <ExposedMember key='simultaneousSampling' paramId='simultaneousSampling'/>
+    <ExposedMember key='autoSampleTime'       paramId='autoSampleTime'/>
+    <ExposedMember key='autoAccNum'           paramId='autoAccNum'/>
+    <ExposedMember key='autoSlot'             paramId='autoSlot'/>
+    <ExposedMember key='autoSlotCnt'          paramId='autoSlotCnt'/>
+    <ExposedMember key='autoSlotVal$idx'      paramId='autoSlotVal$idx'    repeatCount='4'/>
+    <ExposedMember key='autoSlotOwner$idx'    paramId='autoSlotOwner$idx'  repeatCount='4'/>
   </ExposedMembers>
 
     <Parameters>
@@ -164,58 +170,244 @@
                  default='`${(operatingMode eq "HighSpeed") ? hsAutosetConversionRate : lpAutosetConversionRate}`'/>
 
     <ParamRange  id='setConversionTime'
-                 name='Set conversion Time'
+                 name='Set Conversion Time, us'
                  group='Scan Groups'
                  min='0' max='1000000' resolution='1'
-                 default='0'
+                 default='10'
                  visible='`${autosetConversionRate &amp;&amp; (!conversionMode)}`'
                  editable='true'
-                 desc='Target conversion time (us) for the scan group. Automatically set by adjusting sample times and accumulation.' />
+                 desc='Target conversion time (us) for one pass through all scans in this group. The sample time (and accumulation count, if Accumulation Mode is enabled) is calculated to achieve it.' />
 
     <ParamRange  id='setConversionRate'
-                 name='Set conversion Rate'
+                 name='Set Conversion Rate, Sps'
                  group='Scan Groups'
                  min='0' max='4000000' resolution='1'
-                 default='0'
+                 default='100000'
                  visible='`${autosetConversionRate &amp;&amp; (conversionMode)}`'
                  editable='true'
-                 desc='Target sample rate (Hz) for the scan group. Automatically set by adjusting sample times and accumulation.' />
+                 desc='Target rate (samples per second) at which this group is converted in continuous mode. The sample time (and accumulation count, if Accumulation Mode is enabled) is calculated to achieve it.' />
 
-<!-- Read-only group conversion time/rate. Valid when auto-set is on: all scans share Global
-     Sample Time 0 with no accumulation, so the group total is (scan count) x per-scan time.
-     In manual mode, see each scan's Achieved Conversion Time. -->
+<!-- Autoset Conversion Rate calculation (TRM: PSOC Edge E8x arch RM, 35.3.2.3 / 35.3.2.4).
+       clocks per scan = target time x ADC clock / scan count = (sample time + conversion clocks) x accumulation count
+       conversion clocks: LP = 14 (4.096 MHz), HS = 16 (CLK_HF9)
+     The 4 Global Sample Times are shared slots, assigned in scan-group index order. Every scan group with scans
+     receives the slot table from the previous scan group with scans and:
+       1. calculates its ideal sample time / accumulation count (smallest power-of-2 count that keeps the sample
+          time within the HW range, only when Accumulation Mode is enabled);
+       2. reuses an assigned slot if it reaches the target (or is as close as the ideal value), with the largest
+          accumulation count that does not make the group slower than its target;
+       3. otherwise takes the next free slot and sets it to its ideal sample time;
+       4. if all 4 slots are used, uses the closest slot and reports a warning.
+     Unused slots keep the register default (HS 32, LP 6 clocks). The SAR ADC takes the slot values from the last
+     scan group with scans; the Sequencer takes the slot and accumulation count of its scan group. -->
+    <ParamString id='accMode' name='accMode' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${getExposedMember(resource_sar, "sar_accumulationMode")}`'/>
     <ParamString id='adcClockFreq' name='adcClockFreq' group='Internal' visible='`${debug}`' editable='false' desc=''
                  default='`${getExposedMember(resource_sar, "sar_adcClockFreq")}`'/>
-
-    <ParamString id='globalSampleTime0' name='globalSampleTime0' group='Internal' visible='`${debug}`' editable='false' desc=''
-                 default='`${getExposedMember(resource_sar, "sar_globalSampleTime0")}`'/>
-
     <ParamString id='groupScanCount' name='groupScanCount' group='Internal' visible='`${debug}`' editable='false' desc=''
                  default='`${getExposedMember(resource_sar, "sar_group_" . inst_group . "_scanCnt")}`'/>
+    <ParamRange id='convClocks' name='convClocks' group='Internal' min='14' max='16' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${(operatingMode eq "LowPower") ? 14 : 16}`'/>
+    <ParamRange id='autoMinSampleTime' name='autoMinSampleTime' group='Internal' min='4' max='6' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${(operatingMode eq "LowPower") ? 6 : 4}`'/>
+    <ParamRange id='autoDefaultSampleTime' name='autoDefaultSampleTime' group='Internal' min='6' max='32' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${(operatingMode eq "LowPower") ? 6 : 32}`'/>
+
+<!-- Previous scan group with scans (only lower-index groups can be read: evaluation order) and its slot table -->
+    <ParamString id='autoPrevGroup' name='autoPrevGroup' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${((cast(int64, inst_group) &gt; 30) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_30_scanCnt")) &gt; 0)) ? 30 :
+                             ((cast(int64, inst_group) &gt; 29) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_29_scanCnt")) &gt; 0)) ? 29 :
+                             ((cast(int64, inst_group) &gt; 28) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_28_scanCnt")) &gt; 0)) ? 28 :
+                             ((cast(int64, inst_group) &gt; 27) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_27_scanCnt")) &gt; 0)) ? 27 :
+                             ((cast(int64, inst_group) &gt; 26) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_26_scanCnt")) &gt; 0)) ? 26 :
+                             ((cast(int64, inst_group) &gt; 25) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_25_scanCnt")) &gt; 0)) ? 25 :
+                             ((cast(int64, inst_group) &gt; 24) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_24_scanCnt")) &gt; 0)) ? 24 :
+                             ((cast(int64, inst_group) &gt; 23) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_23_scanCnt")) &gt; 0)) ? 23 :
+                             ((cast(int64, inst_group) &gt; 22) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_22_scanCnt")) &gt; 0)) ? 22 :
+                             ((cast(int64, inst_group) &gt; 21) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_21_scanCnt")) &gt; 0)) ? 21 :
+                             ((cast(int64, inst_group) &gt; 20) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_20_scanCnt")) &gt; 0)) ? 20 :
+                             ((cast(int64, inst_group) &gt; 19) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_19_scanCnt")) &gt; 0)) ? 19 :
+                             ((cast(int64, inst_group) &gt; 18) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_18_scanCnt")) &gt; 0)) ? 18 :
+                             ((cast(int64, inst_group) &gt; 17) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_17_scanCnt")) &gt; 0)) ? 17 :
+                             ((cast(int64, inst_group) &gt; 16) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_16_scanCnt")) &gt; 0)) ? 16 :
+                             ((cast(int64, inst_group) &gt; 15) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_15_scanCnt")) &gt; 0)) ? 15 :
+                             ((cast(int64, inst_group) &gt; 14) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_14_scanCnt")) &gt; 0)) ? 14 :
+                             ((cast(int64, inst_group) &gt; 13) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_13_scanCnt")) &gt; 0)) ? 13 :
+                             ((cast(int64, inst_group) &gt; 12) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_12_scanCnt")) &gt; 0)) ? 12 :
+                             ((cast(int64, inst_group) &gt; 11) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_11_scanCnt")) &gt; 0)) ? 11 :
+                             ((cast(int64, inst_group) &gt; 10) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_10_scanCnt")) &gt; 0)) ? 10 :
+                             ((cast(int64, inst_group) &gt; 9) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_9_scanCnt")) &gt; 0)) ? 9 :
+                             ((cast(int64, inst_group) &gt; 8) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_8_scanCnt")) &gt; 0)) ? 8 :
+                             ((cast(int64, inst_group) &gt; 7) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_7_scanCnt")) &gt; 0)) ? 7 :
+                             ((cast(int64, inst_group) &gt; 6) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_6_scanCnt")) &gt; 0)) ? 6 :
+                             ((cast(int64, inst_group) &gt; 5) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_5_scanCnt")) &gt; 0)) ? 5 :
+                             ((cast(int64, inst_group) &gt; 4) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_4_scanCnt")) &gt; 0)) ? 4 :
+                             ((cast(int64, inst_group) &gt; 3) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_3_scanCnt")) &gt; 0)) ? 3 :
+                             ((cast(int64, inst_group) &gt; 2) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_2_scanCnt")) &gt; 0)) ? 2 :
+                             ((cast(int64, inst_group) &gt; 1) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_1_scanCnt")) &gt; 0)) ? 1 :
+                             ((cast(int64, inst_group) &gt; 0) &amp;&amp; (cast(int64, getExposedMember(resource_sar, "sar_group_0_scanCnt")) &gt; 0)) ? 0 : -1}`'/>
+    <ParamString id='autoPrevGroupRes' name='autoPrevGroupRes' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${"pass[" . inst_pass . "].sar[" . inst_sar . "].group[" . autoPrevGroup . "]"}`'/>
+    <ParamString id='autoPrevSlotCnt' name='autoPrevSlotCnt' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(cast(int64, autoPrevGroup) &lt; 0) ? 0 : cast(int64, getExposedMember(autoPrevGroupRes, "autoSlotCnt"))}`'/>
+    <Repeat count='4'>
+      <ParamString id='autoPrevSlotVal$idx' name='autoPrevSlotVal$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(cast(int64, autoPrevGroup) &lt; 0) ? autoDefaultSampleTime : cast(int64, getExposedMember(autoPrevGroupRes, "autoSlotVal$idx"))}`'/>
+      <ParamString id='autoPrevSlotOwner$idx' name='autoPrevSlotOwner$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(cast(int64, autoPrevGroup) &lt; 0) ? -1 : cast(int64, getExposedMember(autoPrevGroupRes, "autoSlotOwner$idx"))}`'/>
+    </Repeat>
+
+<!-- Target and ideal sample time / accumulation count of this group -->
+    <ParamString id='autoTargetSec' name='autoTargetSec' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${conversionMode ? ((setConversionRate &gt; 0) ? (1.0 / cast(float, setConversionRate)) : 0.0) : (cast(float, setConversionTime) / 1000000.0)}`'/>
+    <ParamBool id='autoParticipates' name='autoParticipates' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${autosetConversionRate &amp;&amp; (cast(float, groupScanCount) &gt; 0.0) &amp;&amp; (cast(float, autoTargetSec) &gt; 0.0)}`'/>
+    <ParamString id='autoTargetClocks' name='autoTargetClocks' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${cast(float, autoTargetSec) * cast(float, adcClockFreq)}`'/>
+    <ParamString id='autoCycles' name='autoCycles' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${autoParticipates ? (cast(float, autoTargetClocks) / cast(float, groupScanCount)) : 0.0}`'/>
+    <ParamRange id='autoIdealAccNum' name='autoIdealAccNum' group='Internal' min='1' max='256' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${((accMode eq "CY_AUTANALOG_SAR_ACC_DISABLED") || (cast(float, autoCycles) &lt;= (1024.0 + convClocks))) ? 1 :
+                            (cast(float, autoCycles) &lt;= (1024.0 + convClocks) * 2.0) ? 2 :
+                            (cast(float, autoCycles) &lt;= (1024.0 + convClocks) * 4.0) ? 4 :
+                            (cast(float, autoCycles) &lt;= (1024.0 + convClocks) * 8.0) ? 8 :
+                            (cast(float, autoCycles) &lt;= (1024.0 + convClocks) * 16.0) ? 16 :
+                            (cast(float, autoCycles) &lt;= (1024.0 + convClocks) * 32.0) ? 32 :
+                            (cast(float, autoCycles) &lt;= (1024.0 + convClocks) * 64.0) ? 64 :
+                            (cast(float, autoCycles) &lt;= (1024.0 + convClocks) * 128.0) ? 128 :
+                            256}`'/>
+    <ParamString id='autoRawSampleTime' name='autoRawSampleTime' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${floor(cast(float, autoCycles) / cast(float, autoIdealAccNum) - convClocks + 0.5)}`'/>
+    <ParamRange id='autoIdealSampleTime' name='autoIdealSampleTime' group='Internal' min='4' max='1024' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${(cast(float, autoCycles) &lt;= 0.0) ? autoMinSampleTime :
+                            cast(int64, max(cast(float, autoMinSampleTime), min(1024.0, cast(float, autoRawSampleTime))))}`'/>
+    <ParamString id='autoIdealErr' name='autoIdealErr' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${max(cast(float, groupScanCount) * (cast(float, autoIdealSampleTime) + convClocks) * cast(float, autoIdealAccNum) - cast(float, autoTargetClocks),
+                                 cast(float, autoTargetClocks) - cast(float, groupScanCount) * (cast(float, autoIdealSampleTime) + convClocks) * cast(float, autoIdealAccNum))}`'/>
+
+<!-- Candidate: reuse each assigned slot with the largest accumulation count not slower than the target -->
+    <Repeat count='4'>
+      <ParamString id='autoSlotAcc$idx' name='autoSlotAcc$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(accMode eq "CY_AUTANALOG_SAR_ACC_DISABLED") ? 1 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 256.0) ? 256 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 128.0) ? 128 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 64.0) ? 64 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 32.0) ? 32 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 16.0) ? 16 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 8.0) ? 8 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 4.0) ? 4 :
+                              ((cast(float, autoCycles) / (cast(float, autoPrevSlotVal$idx) + convClocks)) &gt;= 2.0) ? 2 :
+                              1}`'/>
+      <ParamString id='autoSlotClocks$idx' name='autoSlotClocks$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${cast(float, groupScanCount) * (cast(float, autoPrevSlotVal$idx) + convClocks) * cast(float, autoSlotAcc$idx)}`'/>
+      <ParamString id='autoSlotErr$idx' name='autoSlotErr$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${($idx &lt; cast(int64, autoPrevSlotCnt)) ? max(cast(float, autoSlotClocks$idx) - cast(float, autoTargetClocks), cast(float, autoTargetClocks) - cast(float, autoSlotClocks$idx)) : 1000000000000.0}`'/>
+      <ParamBool id='autoSlotReaches$idx' name='autoSlotReaches$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${($idx &lt; cast(int64, autoPrevSlotCnt)) &amp;&amp; (cast(float, autoSlotClocks$idx) &gt; 0.0) &amp;&amp; (cast(float, adcClockFreq) &gt; 0.0) &amp;&amp;
+                               (conversionMode ? (floor(cast(float, adcClockFreq) / cast(float, autoSlotClocks$idx)) == cast(int64, setConversionRate)) :
+                                                 (floor(cast(float, autoSlotClocks$idx) * 1000000.0 / cast(float, adcClockFreq)) == cast(int64, setConversionTime)))}`'/>
+    </Repeat>
+
+    <ParamString id='autoBestSlot' name='autoBestSlot' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${autoSlotReaches0 ? 0 : autoSlotReaches1 ? 1 : autoSlotReaches2 ? 2 : autoSlotReaches3 ? 3 :
+                             (cast(float, autoSlotErr0) &lt;= cast(float, autoSlotErr1) &amp;&amp; cast(float, autoSlotErr0) &lt;= cast(float, autoSlotErr2) &amp;&amp; cast(float, autoSlotErr0) &lt;= cast(float, autoSlotErr3)) ? 0 : (cast(float, autoSlotErr1) &lt;= cast(float, autoSlotErr2) &amp;&amp; cast(float, autoSlotErr1) &lt;= cast(float, autoSlotErr3)) ? 1 : (cast(float, autoSlotErr2) &lt;= cast(float, autoSlotErr3)) ? 2 : 3}`'/>
+    <ParamString id='autoBestErr' name='autoBestErr' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${((cast(int64, autoBestSlot) == 0) ? autoSlotErr0 : (cast(int64, autoBestSlot) == 1) ? autoSlotErr1 : (cast(int64, autoBestSlot) == 2) ? autoSlotErr2 : autoSlotErr3)}`'/>
+    <ParamBool id='autoBestReaches' name='autoBestReaches' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${((cast(int64, autoBestSlot) == 0) ? autoSlotReaches0 : (cast(int64, autoBestSlot) == 1) ? autoSlotReaches1 : (cast(int64, autoBestSlot) == 2) ? autoSlotReaches2 : autoSlotReaches3)}`'/>
+    <ParamBool id='autoBestIsGood' name='autoBestIsGood' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${autoBestReaches || (cast(float, autoBestErr) &lt;= cast(float, autoIdealErr) + 0.000001)}`'/>
+    <ParamBool id='autoReuse' name='autoReuse' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${autoParticipates &amp;&amp; (cast(int64, autoPrevSlotCnt) &gt; 0) &amp;&amp; (autoBestIsGood || (cast(int64, autoPrevSlotCnt) &gt;= 4))}`'/>
+    <ParamBool id='autoNewSlot' name='autoNewSlot' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${autoParticipates &amp;&amp; !autoReuse}`'/>
+    <ParamBool id='autoNoFreeSlot' name='autoNoFreeSlot' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${autoReuse &amp;&amp; !autoBestIsGood}`'/>
+
+<!-- Result for this group and the slot table passed to the next scan group -->
+    <ParamRange id='autoSlot' name='autoSlot' group='Internal' min='0' max='3' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${autoReuse ? autoBestSlot : autoNewSlot ? autoPrevSlotCnt : 0}`'/>
+    <ParamRange id='autoSlotCnt' name='autoSlotCnt' group='Internal' min='0' max='4' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${cast(int64, autoPrevSlotCnt) + (autoNewSlot ? 1 : 0)}`'/>
+    <Repeat count='4'>
+      <ParamString id='autoSlotVal$idx' name='autoSlotVal$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(autoNewSlot &amp;&amp; (cast(int64, autoPrevSlotCnt) == $idx)) ? autoIdealSampleTime : autoPrevSlotVal$idx}`'/>
+      <ParamString id='autoSlotOwner$idx' name='autoSlotOwner$idx' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(autoNewSlot &amp;&amp; (cast(int64, autoPrevSlotCnt) == $idx)) ? cast(int64, inst_group) : autoPrevSlotOwner$idx}`'/>
+    </Repeat>
+    <ParamRange id='autoSampleTime' name='autoSampleTime' group='Internal' min='4' max='1024' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${((cast(int64, autoSlot) == 0) ? autoSlotVal0 : (cast(int64, autoSlot) == 1) ? autoSlotVal1 : (cast(int64, autoSlot) == 2) ? autoSlotVal2 : autoSlotVal3)}`'/>
+    <ParamRange id='autoAccNum' name='autoAccNum' group='Internal' min='1' max='256' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${autoReuse ? ((cast(int64, autoBestSlot) == 0) ? autoSlotAcc0 : (cast(int64, autoBestSlot) == 1) ? autoSlotAcc1 : (cast(int64, autoBestSlot) == 2) ? autoSlotAcc2 : autoSlotAcc3) : autoNewSlot ? autoIdealAccNum : 1}`'/>
+    <ParamString id='autoSlotOwner' name='autoSlotOwner' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${((cast(int64, autoSlot) == 0) ? autoSlotOwner0 : (cast(int64, autoSlot) == 1) ? autoSlotOwner1 : (cast(int64, autoSlot) == 2) ? autoSlotOwner2 : autoSlotOwner3)}`'/>
+
+<!-- Achieved values in the resolution of the targets (integer Sps / integer us). Calculated directly from
+     integer clocks so that exactly reachable targets are not lost to floating-point error. -->
+    <ParamString id='achievedClocks' name='achievedClocks' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${cast(float, groupScanCount) * (cast(float, autoSampleTime) + convClocks) * cast(float, autoAccNum)}`'/>
 
     <ParamString id='groupConversionTimeSec' name='groupConversionTimeSec' group='Internal' visible='`${debug}`' editable='false' desc=''
-                 default='`${(cast(float, adcClockFreq) &gt; 0.0) ?
-                             (cast(float, groupScanCount) * (cast(float, globalSampleTime0) + 16.0) / cast(float, adcClockFreq)) : 0.0}`'/>
+                 default='`${(cast(float, adcClockFreq) &gt; 0.0) ? (cast(float, achievedClocks) / cast(float, adcClockFreq)) : 0.0}`'/>
+
+    <ParamString id='achievedRateSps' name='achievedRateSps' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(cast(float, achievedClocks) &gt; 0.0) ? floor(cast(float, adcClockFreq) / cast(float, achievedClocks)) : 0}`'/>
+
+    <ParamString id='achievedTimeUs' name='achievedTimeUs' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(cast(float, adcClockFreq) &gt; 0.0) ? floor(cast(float, achievedClocks) * 1000000.0 / cast(float, adcClockFreq)) : 0}`'/>
+
+    <!-- 0: OK / not applicable, 1: target not set, 2: target too fast, 3: target too slow,
+         4: not reachable because all 4 Global Sample Times are used by other scan groups.
+         A target is treated as reached when the achieved value (floored to integer Sps / us) matches it. -->
+    <ParamRange id='autoStatus' name='autoStatus' group='Internal' min='0' max='4' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${(!autosetConversionRate || (cast(float, groupScanCount) &lt;= 0.0)) ? 0 :
+                            (cast(float, autoTargetSec) &lt;= 0.0) ? 1 :
+                            (conversionMode ? (cast(int64, achievedRateSps) == cast(int64, setConversionRate)) :
+                                              (cast(int64, achievedTimeUs) == cast(int64, setConversionTime))) ? 0 :
+                            autoNoFreeSlot ? 4 :
+                            (cast(float, autoRawSampleTime) &lt; cast(float, autoMinSampleTime)) ? 2 :
+                            (cast(float, autoRawSampleTime) &gt; 1024.0) ? 3 : 0}`'/>
+
+    <ParamString id='autoSampleTimeInfo'
+                 name='Sample Time'
+                 group='Scan Groups'
+                 visible='`${autosetConversionRate}`'
+                 editable='false'
+                 desc='Global Sample Time used by all scans of this group, in ADC clock cycles. The 4 Global Sample Times are shared between the scan groups.'
+                 default='`${"Global Sample Time " . autoSlot . " = " . autoSampleTime . " clocks" . ((cast(int64, autoSlotOwner) != cast(int64, inst_group)) ? (" (shared with Group " . autoSlotOwner . ")") : "")}`'/>
+
+    <ParamString id='autoAccInfo'
+                 name='Accumulation Count'
+                 group='Scan Groups'
+                 visible='`${autosetConversionRate &amp;&amp; (accMode ne "CY_AUTANALOG_SAR_ACC_DISABLED")}`'
+                 editable='false'
+                 desc='Calculated accumulation count used by all scans of this group.'
+                 default='`${autoAccNum}`'/>
 
     <ParamString id='conversionTime'
                  name='Conversion Time'
                  group='Scan Groups'
                  visible='`${autosetConversionRate}`'
                  editable='false'
-                 desc='Total conversion time for one pass through all scans in this group (scan count x per-scan time).'
-                 default='`${groupConversionTimeSec ge 0.001       ? "" . groupConversionTimeSec * 1000 . " m" :
-                             groupConversionTimeSec ge 0.000001    ? "" . groupConversionTimeSec * 1000000 . " u" :
-                             groupConversionTimeSec ge 0.000000001 ? "" . groupConversionTimeSec * 1000000000 . " n" :
-                             "" . groupConversionTimeSec * 1000000000000 . " p"}`s'/>
+                 desc='Achieved conversion time for one pass through all scans in this group = scan count x (sample time + conversion clocks: 16 in HS, 14 in LP) x accumulation count / ADC clock.'
+                 default='`${cast(float, groupConversionTimeSec) ge 0.001       ? "" . cast(float, groupConversionTimeSec) * 1000 . " m" :
+                             cast(float, groupConversionTimeSec) ge 0.000001    ? "" . cast(float, groupConversionTimeSec) * 1000000 . " u" :
+                             cast(float, groupConversionTimeSec) ge 0.000000001 ? "" . cast(float, groupConversionTimeSec) * 1000000000 . " n" :
+                             "" . cast(float, groupConversionTimeSec) * 1000000000000 . " p"}`s'/>
 
     <ParamString id='conversionRate'
                  name='Conversion Rate'
                  group='Scan Groups'
                  visible='`${autosetConversionRate &amp;&amp; conversionMode}`'
                  editable='false'
-                 desc='Group conversion rate = 1 / Conversion Time (continuous mode).'
-                 default='`${(groupConversionTimeSec &gt; 0.0) ?
-                             (splitAt(formatFrequency(1.0 / cast(float, groupConversionTimeSec)), 0, "H") . "Sps") : "0 Sps"}`'/>
+                 desc='Achieved group conversion rate = 1 / Conversion Time (continuous mode), in integer samples per second.'
+                 default='`${achievedRateSps . " Sps"}`'/>
+
+    <ParamString id='autoTargetText' name='autoTargetText' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${conversionMode ? ("conversion rate of " . setConversionRate . " Sps") : ("conversion time of " . setConversionTime . " us")}`'/>
+
+    <ParamString id='autoAchievedText' name='autoAchievedText' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${conversionMode ? conversionRate : conversionTime}`'/>
 
     </Parameters>
 
@@ -223,6 +415,30 @@
     <DRC type='ERROR' text='Parent resource for ADC Scan Groups should be enabled and configured.' condition='`${!isBlockUsed(resource_sar)}`' >
       <FixIt action='ENABLE_BLOCK' target='`${resource_sar}`' value='lppass_adc-1.0' valid='true' />
     </DRC>
+    <DRC type='ERROR' paramId='setConversionRate'
+         text='Autoset Conversion Rate is enabled: set a non-zero target conversion rate for this scan group.'
+         condition='`${autosetConversionRate &amp;&amp; conversionMode &amp;&amp; (autoStatus == 1)}`'/>
+    <DRC type='ERROR' paramId='setConversionTime'
+         text='Autoset Conversion Rate is enabled: set a non-zero target conversion time for this scan group.'
+         condition='`${autosetConversionRate &amp;&amp; !conversionMode &amp;&amp; (autoStatus == 1)}`'/>
+    <DRC type='WARNING' paramId='setConversionRate'
+         text='`${"The target " . autoTargetText . " cannot be reached: it requires a sample time below the minimum supported value. Achieved: " . autoAchievedText . ". Reduce the target or the number of scans in the group."}`'
+         condition='`${autosetConversionRate &amp;&amp; conversionMode &amp;&amp; (autoStatus == 2)}`'/>
+    <DRC type='WARNING' paramId='setConversionTime'
+         text='`${"The target " . autoTargetText . " cannot be reached: it requires a sample time below the minimum supported value. Achieved: " . autoAchievedText . ". Increase the target or reduce the number of scans in the group."}`'
+         condition='`${autosetConversionRate &amp;&amp; !conversionMode &amp;&amp; (autoStatus == 2)}`'/>
+    <DRC type='WARNING' paramId='setConversionRate'
+         text='`${"The target " . autoTargetText . " cannot be reached: it requires a sample time above the maximum of 1024 ADC clocks" . ((accMode eq "CY_AUTANALOG_SAR_ACC_DISABLED") ? ". Enable Accumulation Mode in the SAR ADC to extend the conversion time" : " even with 256 accumulations") . ". Achieved: " . autoAchievedText . "."}`'
+         condition='`${autosetConversionRate &amp;&amp; conversionMode &amp;&amp; (autoStatus == 3)}`'/>
+    <DRC type='WARNING' paramId='setConversionTime'
+         text='`${"The target " . autoTargetText . " cannot be reached: it requires a sample time above the maximum of 1024 ADC clocks" . ((accMode eq "CY_AUTANALOG_SAR_ACC_DISABLED") ? ". Enable Accumulation Mode in the SAR ADC to extend the conversion time" : " even with 256 accumulations") . ". Achieved: " . autoAchievedText . "."}`'
+         condition='`${autosetConversionRate &amp;&amp; !conversionMode &amp;&amp; (autoStatus == 3)}`'/>
+    <DRC type='WARNING' paramId='setConversionRate'
+         text='`${"The target " . autoTargetText . " cannot be reached exactly: all 4 Global Sample Times are used by other scan groups. The closest is Global Sample Time " . autoSlot . " (" . autoSampleTime . " clocks, set by Group " . autoSlotOwner . ") with accumulation count " . autoAccNum . ((accMode eq "CY_AUTANALOG_SAR_ACC_DISABLED") ? " (Accumulation Mode is disabled)" : "") . ". Achieved: " . autoAchievedText . "."}`'
+         condition='`${autosetConversionRate &amp;&amp; conversionMode &amp;&amp; (autoStatus == 4)}`'/>
+    <DRC type='WARNING' paramId='setConversionTime'
+         text='`${"The target " . autoTargetText . " cannot be reached exactly: all 4 Global Sample Times are used by other scan groups. The closest is Global Sample Time " . autoSlot . " (" . autoSampleTime . " clocks, set by Group " . autoSlotOwner . ") with accumulation count " . autoAccNum . ((accMode eq "CY_AUTANALOG_SAR_ACC_DISABLED") ? " (Accumulation Mode is disabled)" : "") . ". Achieved: " . autoAchievedText . "."}`'
+         condition='`${autosetConversionRate &amp;&amp; !conversionMode &amp;&amp; (autoStatus == 4)}`'/>
   </DRCs>
 
   <ConfigFirmware>

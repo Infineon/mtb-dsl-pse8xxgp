@@ -1,6 +1,6 @@
 /***************************************************************************//**
 * \file cy_rram.h
-* \version 1.10
+* \version 1.20
 *
 * \brief
 * Provides an API declaration of the RRAM driver.
@@ -102,7 +102,7 @@ extern "C" {
 #define CY_RRAM_DRV_VERSION_MAJOR    1
 
 /** Driver minor version */
-#define CY_RRAM_DRV_VERSION_MINOR    10
+#define CY_RRAM_DRV_VERSION_MINOR    20
 
 /** Driver ID */
 #define CY_RRAM_ID CY_PDL_DRV_ID     (0x4DU)
@@ -399,7 +399,8 @@ typedef enum
     CY_RRAM_VERR_BLOCK_FAIL_BITS             = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x09UL, /**< Information on number of fail bits for a block after verify operations in indirect
                                                                                                write, verify-only, and forming operations */
     CY_RRAM_ADDRESS_UPDATE_FAIL              = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x0AUL,   /**< Failed to write NVM_ADDR register for write operation */
-    CY_RRAM_INIT_FAIL                        = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x0BUL   /**< Failed to retrieve configuration from configuration space in extra area. */
+    CY_RRAM_INIT_FAIL                        = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x0BUL,  /**< Failed to retrieve configuration from configuration space in extra area. */
+    CY_RRAM_OLR_REPAIR_FAIL                  = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x0CUL   /**< Online repair was attempted but the block still fails: typically no free spare block is left; also if the spare did not verify better or failed the read-back. RRAMC v1 only. */
 } cy_en_rram_status_t;
 
 /**
@@ -468,6 +469,83 @@ typedef enum
     CY_RRAM_CONFIG_ERROR                 = 0x06UL,  /**< Config error */
     CY_RRAM_ALGORITHM_ERROR              = 0x07UL  /**< Algorithm error */
 } cy_en_rram_verr_status_t;
+
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+/**
+* Online repair threshold of a write attempt (\ref cy_stc_rram_repair_attempt_t).
+* Online repair runs during the write when the number of failed bits reaches the
+* threshold. Available only for the RRAMC v1 controller.
+*/
+typedef enum
+{
+    CY_RRAM_OLR_OFF       = 0x00UL, /**< Online repair disabled */
+    CY_RRAM_OLR_GE_1_BIT  = 0x01UL, /**< Repair at one or more failed bits */
+    CY_RRAM_OLR_GE_2_BITS = 0x02UL, /**< Repair at two or more failed bits */
+    CY_RRAM_OLR_GE_3_BITS = 0x03UL, /**< Repair at three or more failed bits */
+    CY_RRAM_OLR_GT_3_BITS = 0x04UL  /**< Repair only above three failed bits */
+} cy_en_rram_olr_level_t;
+
+/** Maximum number of attempts of a repair configuration (\ref cy_stc_rram_repair_config_t) */
+#define CY_RRAM_REPAIR_MAX_ATTEMPTS          (4UL)
+
+/**
+* One attempt of the NVM write sequence (RRAMC v1).
+* The attempt is accepted when its verify result (NVM_STATUS.VERR) is acceptBits
+* or fewer failed bits; the hardware ECC corrects them on read. Otherwise the next attempt
+* is made, and after the last attempt the write fails.
+*/
+typedef struct
+{
+    cy_en_rram_verr_status_t acceptBits;  /**< Accepted verify result: \ref CY_RRAM_NO_ERROR to
+                                               \ref CY_RRAM_TRIPLE_BIT_ERROR failed bits */
+    cy_en_rram_olr_level_t   olrLevel;    /**< Online repair threshold of this attempt. \ref CY_RRAM_OLR_OFF
+                                             or above acceptBits, so that a write that would be accepted
+                                             never uses a spare block. A repair ends the write, so it is
+                                             normally set on the last attempt only. */
+} cy_stc_rram_repair_attempt_t;
+
+/**
+* NVM write sequence (RRAMC v1): the number of attempts and, for each attempt,
+* the accepted number of failed bits and the online repair threshold.
+* Set with \ref Cy_RRAM_SetRepairConfig.
+*/
+typedef struct
+{
+    uint8_t                     numAttempts;                           /**< Number of attempts, 1 to \ref CY_RRAM_REPAIR_MAX_ATTEMPTS */
+    cy_stc_rram_repair_attempt_t attempt[CY_RRAM_REPAIR_MAX_ATTEMPTS];   /**< Attempts; entries from numAttempts on are ignored */
+} cy_stc_rram_repair_config_t;
+
+/**
+* Initializer of the default write sequence: three attempts, the first two accept
+* one failed bit, the last accepts two; online repair off. This is the write
+* sequence of the driver without online repair.
+*/
+#define CY_RRAM_REPAIR_CONFIG_DEFAULT        { 3U, { { CY_RRAM_SINGLE_BIT_ERROR, CY_RRAM_OLR_OFF }, \
+                                                    { CY_RRAM_SINGLE_BIT_ERROR, CY_RRAM_OLR_OFF }, \
+                                                    { CY_RRAM_DOUBLE_BIT_ERROR, CY_RRAM_OLR_OFF }, \
+                                                    { CY_RRAM_NO_ERROR, CY_RRAM_OLR_OFF } } }
+
+/**
+* Initializer of the recommended sequence with online repair: the default
+* sequence with repair at three or more failed bits on the last attempt only.
+*/
+#define CY_RRAM_REPAIR_CONFIG_OLR            { 3U, { { CY_RRAM_SINGLE_BIT_ERROR, CY_RRAM_OLR_OFF }, \
+                                                    { CY_RRAM_SINGLE_BIT_ERROR, CY_RRAM_OLR_OFF }, \
+                                                    { CY_RRAM_DOUBLE_BIT_ERROR, CY_RRAM_OLR_GE_3_BITS }, \
+                                                    { CY_RRAM_NO_ERROR, CY_RRAM_OLR_OFF } } }
+
+/** \cond INTERNAL */
+#if defined(_CY_RRAM_OLR_TEST_HOOKS)
+/*
+ * Test-only hook, called after every blocking-write attempt. It may override the
+ * verify result and OLR flag to exercise retry/repair decisions without consuming
+ * spare blocks. This API is not meant for user-level code.
+ */
+void cy_rram_olr_test_override(uint32_t addr, uint32_t attempt, bool olrArmed,
+                               cy_en_rram_verr_status_t *verr, bool *olrFlag);
+#endif
+/** \endcond */
+#endif /* (CY_IP_MXS22RRAMC_VERSION == 1u) */
 
 /**
 * RRAM AHB error codes
@@ -780,6 +858,12 @@ cy_en_rram_status_t Cy_RRAM_NvmReadByteArray(RRAMC_Type * base, uint32_t addr, u
 * Writes array of byte data to the specified address in Non Blocking mode.
 * API will only validate parameter and performs write operation. User needs to call \ref Cy_RRAM_GetStatus() to
 * check the status of write operation.
+* A non-blocking write makes a single attempt: it does not use the repair
+* configuration (\ref Cy_RRAM_SetRepairConfig) and never runs online repair. If the
+* verify result read with \ref Cy_RRAM_GetStatus() has more than two failed bits
+* or reports an error, write the data again with the blocking API
+* (\ref Cy_RRAM_NvmWriteByteArray), which runs the configured attempts and online
+* repair.
 * This function tries to acquire the lock. If the
 * lock is not available, then it returns immediately with
 * CY_RRAM_ACQUIRE_PC_LOCK_FAIL error.
@@ -1723,6 +1807,60 @@ __STATIC_INLINE void Cy_RRAM_ForceRelPCLock(RRAMC_Type * base)
 *
 *******************************************************************************/
 cy_stc_rram_nvm_rgn_info_t Cy_RRAM_GetNVMSubRegionInfo(uint32_t addr);
+
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+/**
+* Set the write sequence of blocking NVM writes, including online repair
+* (\ref cy_stc_rram_repair_config_t). The default is
+* \ref CY_RRAM_REPAIR_CONFIG_DEFAULT (online repair off);
+* \ref CY_RRAM_REPAIR_CONFIG_OLR is the recommended sequence with online repair.
+* Non-blocking writes make a single attempt and never run online repair. OTP
+* writes always use the default sequence and are never repaired.
+* The configuration is validated and copied; a configuration with numAttempts
+* outside 1 to \ref CY_RRAM_REPAIR_MAX_ATTEMPTS, acceptBits above CY_RRAM_TRIPLE_BIT_ERROR, an invalid
+* olrLevel, or a repair threshold at or below the acceptBits of its attempt is
+* rejected and the current setting is kept.
+* This setting is per image (each core image has its own) and is not retained
+* across reset. It can be changed at any time, also from an interrupt; a change
+* takes effect from the next block write (a block write already in progress is
+* not affected).
+* Turn online repair off (for example set \ref CY_RRAM_REPAIR_CONFIG_DEFAULT) while
+* write failures are expected for reasons other than a worn block, for example
+* while the supply voltage or temperature is outside the specified range, so that
+* such failures do not consume spare blocks permanently; restore the previous
+* configuration (\ref Cy_RRAM_GetRepairConfig) afterwards.
+* A repair is transparent: the block keeps its address, and a repaired write
+* returns CY_RRAM_SUCCESS after the driver has verified the block by read-back.
+* If the repair cannot fix the block, the write returns
+* \ref CY_RRAM_OLR_REPAIR_FAIL. If a repair runs on an attempt other than the
+* last, the write ends with the repair result.
+* The RRAMC v1 controller has a single instance; the configuration applies to it.
+* Available only for the RRAMC v1 controller.
+*
+* \param base The pointer to the RRAMC instance.
+*
+* \param config Repair configuration.
+*
+* \return CY_RRAM_SUCCESS or CY_RRAM_BAD_PARAM
+*
+* \funcusage
+* Startup, applying the product's repair configuration:
+* \snippet rram/snippet/main.c snippet_Cy_RRAM_SetRepairConfig
+* Blocking write with online repair:
+* \snippet rram/snippet/main.c snippet_Cy_RRAM_OlrBlockingWrite
+* Non-blocking write, recovered with a blocking write:
+* \snippet rram/snippet/main.c snippet_Cy_RRAM_OlrNonBlockingWrite
+* Switching online repair off while the conditions are out of spec:
+* \snippet rram/snippet/main.c snippet_Cy_RRAM_OlrOffOutOfSpec
+*/
+cy_en_rram_status_t Cy_RRAM_SetRepairConfig(RRAMC_Type * base, const cy_stc_rram_repair_config_t *config);
+
+/** Get the repair configuration of this image.
+* \param base The pointer to the RRAMC instance.
+* \param config Receives a copy of the current repair configuration.
+*/
+void Cy_RRAM_GetRepairConfig(RRAMC_Type * base, cy_stc_rram_repair_config_t *config);
+#endif /* (CY_IP_MXS22RRAMC_VERSION == 1u) */
 
 
 /** \} group_rram_functions */

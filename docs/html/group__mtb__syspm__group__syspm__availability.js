@@ -13,6 +13,7 @@ var group__mtb__syspm__group__syspm__availability =
     [ "MTB_SYSPM_CALLBACKS_AVAILABLE_TCPWM", "group__mtb__syspm__group__syspm__availability.html#gad0854578a36ed55299187f9615a057ed", null ],
     [ "MTB_SYSPM_CALLBACKS_AVAILABLE_NVM", "group__mtb__syspm__group__syspm__availability.html#ga8fbbf3bd3b296b34a852f6ea4fa6155c", null ],
     [ "MTB_SYSPM_CALLBACKS_AVAILABLE_AUTANALOG", "group__mtb__syspm__group__syspm__availability.html#gaee5b51a2eca7628526f9d106b61a7434", null ],
+    [ "MTB_SYSPM_CALLBACKS_AVAILABLE_HPPASS", "group__mtb__syspm__group__syspm__availability.html#ga878e95b2cffa70e8da68eeffaac27972", null ],
     [ "MTB_SYSPM_CALLBACKS_AVAILABLE_I3C", "group__mtb__syspm__group__syspm__availability.html#ga4e6485e45bf1109b97f9f8ba0e4af614", null ],
     [ "MTB_SYSPM_CALLBACKS_AVAILABLE_LPCOMP", "group__mtb__syspm__group__syspm__availability.html#gaba61392ba209dc047af73c7f14b9ef09", null ],
     [ "MTB_SYSPM_CALLBACKS_AVAILABLE_LVD", "group__mtb__syspm__group__syspm__availability.html#gac180a10e717556b76905419b76654f37", null ],

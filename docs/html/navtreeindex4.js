@@ -247,7 +247,7 @@ var NAVTREEINDEX4 =
 "group__group__axidmac__macros__interrupt__masks.html#ga80dc737ee509a8ab60868056bb690f73":[2,2,1,3,5],
 "group__group__axidmac__macros__interrupt__masks.html#gacea2fcc746563a5ece8c58129f714cd8":[2,2,1,3,1],
 "group__group__axidmac__macros__interrupt__masks.html#gacea2fcc746563a5ece8c58129f714cd8":[2,2,1,4,0,1],
-"group__group__axidmac__macros__interrupt__masks.html#gad3f062e0419b40f5de763044bbd89dcd":[2,2,1,4,0,2],
 "group__group__axidmac__macros__interrupt__masks.html#gad3f062e0419b40f5de763044bbd89dcd":[2,2,1,3,2],
+"group__group__axidmac__macros__interrupt__masks.html#gad3f062e0419b40f5de763044bbd89dcd":[2,2,1,4,0,2],
 "group__group__axidmac__macros__interrupt__masks.html#gadb76e42edeba6488fb09be47f21eee98":[2,2,1,4,0,3]
 };

@@ -1,5 +1,16 @@
 var group__group__rram__enums =
 [
+    [ "cy_stc_rram_repair_attempt_t", "group__group__rram__enums.html#structcy__stc__rram__repair__attempt__t", [
+      [ "acceptBits", "group__group__rram__enums.html#a2067214d4d5b0cf1a7c2f7403ba72206", null ],
+      [ "olrLevel", "group__group__rram__enums.html#a462ec338176d1d758fc87b1d68e15551", null ]
+    ] ],
+    [ "cy_stc_rram_repair_config_t", "group__group__rram__enums.html#structcy__stc__rram__repair__config__t", [
+      [ "numAttempts", "group__group__rram__enums.html#a043f1fb9714252225e0bc78d226e7d92", null ],
+      [ "attempt", "group__group__rram__enums.html#a3da119b3c3463644756c2a0f7e41d7d9", null ]
+    ] ],
+    [ "CY_RRAM_REPAIR_MAX_ATTEMPTS", "group__group__rram__enums.html#gab136cf32511891c0d73d409c339a8363", null ],
+    [ "CY_RRAM_REPAIR_CONFIG_DEFAULT", "group__group__rram__enums.html#ga5fe6339f1c552cc99620a172877b1653", null ],
+    [ "CY_RRAM_REPAIR_CONFIG_OLR", "group__group__rram__enums.html#gaabb10cbdd738114b60654a5a19ab57a2", null ],
     [ "cy_en_rram_status_t", "group__group__rram__enums.html#gafd342752b2e13a0f640c987c826c9822", [
       [ "CY_RRAM_SUCCESS", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822a948d357faaa549be067055c8eaf0c492", null ],
       [ "CY_RRAM_BAD_PARAM", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822ac397308e77785222d0bf4bbf094d8f95", null ],
@@ -12,7 +23,8 @@ var group__group__rram__enums =
       [ "CY_RRAM_UPDATE_LOCKABLE_REGION_FAILED", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822abd113125a5038e355c3345462788be16", null ],
       [ "CY_RRAM_VERR_BLOCK_FAIL_BITS", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822aebbc589eea99f6238d3b33944e9046f4", null ],
       [ "CY_RRAM_ADDRESS_UPDATE_FAIL", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822ab18ff0beaa9a12def946b2fadf511731", null ],
-      [ "CY_RRAM_INIT_FAIL", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822a5ee2cfacfb69b65704c8fad153bb021c", null ]
+      [ "CY_RRAM_INIT_FAIL", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822a5ee2cfacfb69b65704c8fad153bb021c", null ],
+      [ "CY_RRAM_OLR_REPAIR_FAIL", "group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822a038b5a80438fdb24c28513cca86a05cd", null ]
     ] ],
     [ "cy_en_rram_protected_lock_t", "group__group__rram__enums.html#ga2cd8e600602141f32af6d4bb707175fd", [
       [ "CY_RRAM_PROTECTED_UNLOCK", "group__group__rram__enums.html#gga2cd8e600602141f32af6d4bb707175fda000923fbd68f99387602d0d8ad13c787", null ],
@@ -49,6 +61,13 @@ var group__group__rram__enums =
       [ "CY_RRAM_ECC_ADDR_MISMATCH_ERROR", "group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a72b9aacd0cf9e8cf519dd15e1288504a", null ],
       [ "CY_RRAM_CONFIG_ERROR", "group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8ad89c7393f6b3a571056e7b6baaf95aef", null ],
       [ "CY_RRAM_ALGORITHM_ERROR", "group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8aa49b0b00ca2e7fb7d03d6463722330e0", null ]
+    ] ],
+    [ "cy_en_rram_olr_level_t", "group__group__rram__enums.html#ga49f647a0c586a583f30d453be6adb12f", [
+      [ "CY_RRAM_OLR_OFF", "group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0", null ],
+      [ "CY_RRAM_OLR_GE_1_BIT", "group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12faf4d8f42dcf250bc7d8f749971515a927", null ],
+      [ "CY_RRAM_OLR_GE_2_BITS", "group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa1a6a9c807871329614827a449b995467", null ],
+      [ "CY_RRAM_OLR_GE_3_BITS", "group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fabd73e52c832dc8527f27288334f77969", null ],
+      [ "CY_RRAM_OLR_GT_3_BITS", "group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa92b33f727a4ec7bd8f81f365f7e08c8d", null ]
     ] ],
     [ "cy_en_rram_hresp_t", "group__group__rram__enums.html#ga855ac505e4b109c962b3088b9bfbe87e", [
       [ "CY_RRAM_AHB_NO_ERROR", "group__group__rram__enums.html#gga855ac505e4b109c962b3088b9bfbe87ea605bfcd43d9b6d6f56508cfca356cd09", null ],

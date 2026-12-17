@@ -161,6 +161,106 @@ No personality configuration is required. All parameters are supplied programmat
 
 ## Advanced Usage
 
+### Online Repair and Repair Configuration
+
+On the RRAMC v1 controller (`CY_IP_MXS22RRAMC_VERSION == 1`, e.g. PSOC Edge E84 /
+Explorer) the repair configuration `cy_stc_rram_repair_config_t` sets the sequence
+of blocking NVM writes: the number of attempts (`numAttempts`, 1 to 4) and, for
+each attempt, the accepted verify result (`acceptBits`, `cy_en_rram_verr_status_t`, `CY_RRAM_NO_ERROR` to `CY_RRAM_TRIPLE_BIT_ERROR`)
+and the online repair (OLR) threshold (`olrLevel`, `cy_en_rram_olr_level_t`).
+
+Every block write is verified; the result is the number of bits that did not
+program correctly. `acceptBits` is how many failed bits are still acceptable:
+ECC corrects them on read, so the write succeeds and stops. A higher value means
+fewer retries but less ECC margin left for the life of the data. `olrLevel` is
+the number of failed bits at which the controller permanently replaces the block
+with a spare block instead of failing or retrying. A lower threshold repairs
+earlier but uses up the limited spare blocks; a higher one keeps a weak block and
+relies on ECC. An attempt that is not accepted is followed by the next one;
+after the last attempt the write fails. Verify errors 5 to 7 (address,
+configuration or algorithm error) fail at once.
+
+```c
+/* Default: three attempts accepting <= 1, <= 1 and <= 2 failed bits, online repair off */
+static const cy_stc_rram_repair_config_t defaultCfg = CY_RRAM_REPAIR_CONFIG_DEFAULT;
+(void) Cy_RRAM_SetRepairConfig(RRAMC0, &defaultCfg);
+
+/* Recommended with online repair: the same sequence, repair at three or more failed
+ * bits on the last attempt only */
+static const cy_stc_rram_repair_config_t olrCfg = CY_RRAM_REPAIR_CONFIG_OLR;
+(void) Cy_RRAM_SetRepairConfig(RRAMC0, &olrCfg);
+```
+
+The default is the write sequence of the driver without online repair. Online
+repair is off by default; enable it only after confirming the SoC's RRAM
+configuration and repair policy. `Cy_RRAM_SetRepairConfig()` validates and copies
+the configuration. It returns `CY_RRAM_BAD_PARAM` and keeps the current setting
+for `numAttempts` outside 1 to 4, `acceptBits` above `CY_RRAM_TRIPLE_BIT_ERROR`, an invalid `olrLevel`, or
+a repair threshold at or below the `acceptBits` of its attempt (that would
+consume spare blocks for writes that are accepted anyway). Attempts from
+`numAttempts` on are ignored. Arm online repair on the last attempt only: a
+failure that a plain retry fixes then never consumes a spare block. If a repair
+runs on an earlier attempt, the write ends with the repair result.
+
+The configuration is not retained across reset; the application sets it at
+startup. OTP writes always use the default sequence and are never repaired.
+Online repair uses a spare block permanently and can add a long stall to the
+write.
+
+Turn online repair off temporarily while write failures are expected for
+reasons other than a worn block, for example while the supply voltage or
+temperature is outside the specified range: such failures say nothing about the
+block and would otherwise consume spare blocks permanently. Save the
+configuration with `Cy_RRAM_GetRepairConfig()`, set `CY_RRAM_REPAIR_CONFIG_DEFAULT`,
+and restore the saved configuration afterwards. It can be changed at any time,
+also from an interrupt, and takes effect from the next block write. It applies
+only to the calling image; every core image that writes RRAM must set its own.
+
+Non-blocking writes (`Cy_RRAM_NonBlockingNvmWriteByteArray()`) do not use the
+repair configuration and never run online repair: they make a single attempt,
+and the result is read with `Cy_RRAM_GetStatus()` as before. If the verify
+result (`NVM_STATUS.VERR`) has more than two failed bits or reports an error
+(5 to 7), write the same data again with the blocking API
+(`Cy_RRAM_NvmWriteByteArray()`), which runs the configured attempts and online
+repair.
+
+The controller settings that online repair depends on (write sequence, access
+protection of the configuration space, redundancy test modes) are part of the
+device's production RRAM configuration. They are not accessible to application
+code and are not changed by the driver. Before enabling online repair in a
+product, confirm with the device documentation that this configuration supports
+it, and make sure all RRAM writers use the driver's write APIs.
+
+The driver only reports a repaired write as successful when the controller
+reports OLR and the verify result after the repair is within the attempt's
+`ACCEPT`, then invalidates the RRAM
+read buffer and compares the block read-back with the requested data.
+
+A repair is transparent: the block keeps its address and the write returns
+`CY_RRAM_SUCCESS`. The repair mapping is stored by the controller and is not
+visible to application code. If online repair ran but the block still fails,
+the write returns `CY_RRAM_OLR_REPAIR_FAIL`. The typical cause is that no free
+spare block is left; the same error is returned when the spare did not verify
+better than the block or failed the read-back, because software cannot tell
+these cases apart. Treat it as a permanent failure of that block. The
+controller clears `OLRFLAG` at the start of every block write, so the flag read
+after a block's attempt always belongs to that block, also in a
+multi-block write.
+
+#### Verification
+
+A repair permanently uses one of the controller's spare blocks (64 per RRAM
+macro on PSOC Edge E84) and is intended to persist across reset; software
+cannot undo it. Keep online repair disabled on parts used for write-endurance
+or wear tests unless consuming spare blocks is acceptable.
+
+To test the driver's retry, repair and failed-repair paths without consuming a
+spare block, build with `_CY_RRAM_OLR_TEST_HOOKS` and
+override the weak `cy_rram_olr_test_override()` hook. It is called after every
+attempt of a blocking write and can replace the verify result and `OLRFLAG`. The
+RRAM test app's `olr_injected` case does this (`RRAM_OLR_TEST_HOOKS=1`). Never
+enable the hook in production builds; it can hide real failures.
+
 ### Tearing-Safe Write
 
 Use `Cy_RRAM_TSWriteByteArray()` instead of `Cy_RRAM_WriteByteArray()` for data that must remain consistent across unexpected power failures (e.g., configuration sectors). The tearing-safe variant uses a shadow-write protocol at the hardware level.

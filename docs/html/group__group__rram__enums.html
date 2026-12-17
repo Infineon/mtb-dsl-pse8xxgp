@@ -91,12 +91,36 @@ $(document).ready(function(){initNavTree('group__group__rram__enums.html',''); i
 
 <div class="header">
   <div class="summary">
+<a href="#nested-classes">Data Structures</a> &#124;
+<a href="#define-members">Macros</a> &#124;
 <a href="#enum-members">Enumerations</a>  </div>
   <div class="headertitle"><div class="title">Enums<div class="ingroups"><a class="el" href="group__group__pdl__top.html">PDL API Reference</a> &raquo; <a class="el" href="group__group__rram.html">RRAM         (Resistive Random Access Memory)</a></div></div></div>
 </div><!--header-->
 <div class="contents">
 <a name="details" id="details"></a><h2 class="groupheader">General Description</h2>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Data Structures</h2></td></tr>
+<tr class="memitem:structcy__stc__rram__repair__attempt__t"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__group__rram__enums.html#structcy__stc__rram__repair__attempt__t">cy_stc_rram_repair_attempt_t</a></td></tr>
+<tr class="memdesc:structcy__stc__rram__repair__attempt__t"><td class="mdescLeft">&#160;</td><td class="mdescRight">One attempt of the NVM write sequence (RRAMC v1).  <a href="group__group__rram__enums.html#structcy__stc__rram__repair__attempt__t">More...</a><br /></td></tr>
+<tr class="separator:structcy__stc__rram__repair__attempt__t"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:structcy__stc__rram__repair__config__t"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__group__rram__enums.html#structcy__stc__rram__repair__config__t">cy_stc_rram_repair_config_t</a></td></tr>
+<tr class="memdesc:structcy__stc__rram__repair__config__t"><td class="mdescLeft">&#160;</td><td class="mdescRight">NVM write sequence (RRAMC v1): the number of attempts and, for each attempt, the accepted number of failed bits and the online repair threshold.  <a href="group__group__rram__enums.html#structcy__stc__rram__repair__config__t">More...</a><br /></td></tr>
+<tr class="separator:structcy__stc__rram__repair__config__t"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="define-members" name="define-members"></a>
+Macros</h2></td></tr>
+<tr class="memitem:gab136cf32511891c0d73d409c339a8363"><td class="memItemLeft" align="right" valign="top"><a id="gab136cf32511891c0d73d409c339a8363" name="gab136cf32511891c0d73d409c339a8363"></a>
+#define&#160;</td><td class="memItemRight" valign="bottom"><b>CY_RRAM_REPAIR_MAX_ATTEMPTS</b>&#160;&#160;&#160;(4UL)</td></tr>
+<tr class="memdesc:gab136cf32511891c0d73d409c339a8363"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum number of attempts of a repair configuration (<a class="el" href="group__group__rram__enums.html#structcy__stc__rram__repair__config__t">cy_stc_rram_repair_config_t</a>) <br /></td></tr>
+<tr class="separator:gab136cf32511891c0d73d409c339a8363"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga5fe6339f1c552cc99620a172877b1653"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__group__rram__enums.html#ga5fe6339f1c552cc99620a172877b1653">CY_RRAM_REPAIR_CONFIG_DEFAULT</a></td></tr>
+<tr class="memdesc:ga5fe6339f1c552cc99620a172877b1653"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializer of the default write sequence: three attempts, the first two accept one failed bit, the last accepts two; online repair off.  <br /></td></tr>
+<tr class="separator:ga5fe6339f1c552cc99620a172877b1653"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gaabb10cbdd738114b60654a5a19ab57a2"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__group__rram__enums.html#gaabb10cbdd738114b60654a5a19ab57a2">CY_RRAM_REPAIR_CONFIG_OLR</a></td></tr>
+<tr class="memdesc:gaabb10cbdd738114b60654a5a19ab57a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializer of the recommended sequence with online repair: the default sequence with repair at three or more failed bits on the last attempt only.  <br /></td></tr>
+<tr class="separator:gaabb10cbdd738114b60654a5a19ab57a2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
 <tr class="memitem:gafd342752b2e13a0f640c987c826c9822"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__group__rram__enums.html#gafd342752b2e13a0f640c987c826c9822">cy_en_rram_status_t</a> { <br />
@@ -123,6 +147,8 @@ Enumerations</h2></td></tr>
 &#160;&#160;<a class="el" href="group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822ab18ff0beaa9a12def946b2fadf511731">CY_RRAM_ADDRESS_UPDATE_FAIL</a> = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x0AUL
 , <br />
 &#160;&#160;<a class="el" href="group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822a5ee2cfacfb69b65704c8fad153bb021c">CY_RRAM_INIT_FAIL</a> = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x0BUL
+, <br />
+&#160;&#160;<a class="el" href="group__group__rram__enums.html#ggafd342752b2e13a0f640c987c826c9822a038b5a80438fdb24c28513cca86a05cd">CY_RRAM_OLR_REPAIR_FAIL</a> = CY_RRAM_ID | CY_PDL_STATUS_ERROR | 0x0CUL
 <br />
  }</td></tr>
 <tr class="memdesc:gafd342752b2e13a0f640c987c826c9822"><td class="mdescLeft">&#160;</td><td class="mdescRight">RRAM driver error codes.  <a href="group__group__rram__enums.html#gafd342752b2e13a0f640c987c826c9822">More...</a><br /></td></tr>
@@ -199,6 +225,20 @@ Enumerations</h2></td></tr>
  }</td></tr>
 <tr class="memdesc:ga37a9d6858865a0397978e05075673cb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">RRAM error codes.  <a href="group__group__rram__enums.html#ga37a9d6858865a0397978e05075673cb8">More...</a><br /></td></tr>
 <tr class="separator:ga37a9d6858865a0397978e05075673cb8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga49f647a0c586a583f30d453be6adb12f"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__group__rram__enums.html#ga49f647a0c586a583f30d453be6adb12f">cy_en_rram_olr_level_t</a> { <br />
+&#160;&#160;<a class="el" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> = 0x00UL
+, <br />
+&#160;&#160;<a class="el" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12faf4d8f42dcf250bc7d8f749971515a927">CY_RRAM_OLR_GE_1_BIT</a> = 0x01UL
+, <br />
+&#160;&#160;<a class="el" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa1a6a9c807871329614827a449b995467">CY_RRAM_OLR_GE_2_BITS</a> = 0x02UL
+, <br />
+&#160;&#160;<a class="el" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fabd73e52c832dc8527f27288334f77969">CY_RRAM_OLR_GE_3_BITS</a> = 0x03UL
+, <br />
+&#160;&#160;<a class="el" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa92b33f727a4ec7bd8f81f365f7e08c8d">CY_RRAM_OLR_GT_3_BITS</a> = 0x04UL
+<br />
+ }</td></tr>
+<tr class="memdesc:ga49f647a0c586a583f30d453be6adb12f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Online repair threshold of a write attempt (<a class="el" href="group__group__rram__enums.html#structcy__stc__rram__repair__attempt__t">cy_stc_rram_repair_attempt_t</a>).  <a href="group__group__rram__enums.html#ga49f647a0c586a583f30d453be6adb12f">More...</a><br /></td></tr>
+<tr class="separator:ga49f647a0c586a583f30d453be6adb12f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga855ac505e4b109c962b3088b9bfbe87e"><td class="memItemLeft" align="right" valign="top">enum &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__group__rram__enums.html#ga855ac505e4b109c962b3088b9bfbe87e">cy_en_rram_hresp_t</a> { <br />
 &#160;&#160;<a class="el" href="group__group__rram__enums.html#gga855ac505e4b109c962b3088b9bfbe87ea605bfcd43d9b6d6f56508cfca356cd09">CY_RRAM_AHB_NO_ERROR</a> = 0x00UL
 , <br />
@@ -264,6 +304,113 @@ Enumerations</h2></td></tr>
 <tr class="memdesc:ga8e9e938a746b2b8de34d0f247bc99c32"><td class="mdescLeft">&#160;</td><td class="mdescRight">RRAM Junction Temperature.  <a href="group__group__rram__enums.html#ga8e9e938a746b2b8de34d0f247bc99c32">More...</a><br /></td></tr>
 <tr class="separator:ga8e9e938a746b2b8de34d0f247bc99c32"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
+<hr/><h2 class="groupheader">Data Structure Documentation</h2>
+<a name="structcy__stc__rram__repair__attempt__t" id="structcy__stc__rram__repair__attempt__t"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#structcy__stc__rram__repair__attempt__t">&#9670;&#160;</a></span>cy_stc_rram_repair_attempt_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct cy_stc_rram_repair_attempt_t</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<table class="fieldtable">
+<tr><th colspan="3">Data Fields</th></tr>
+<tr><td class="fieldtype">
+<a id="a2067214d4d5b0cf1a7c2f7403ba72206" name="a2067214d4d5b0cf1a7c2f7403ba72206"></a><a class="el" href="group__group__rram__enums.html#ga37a9d6858865a0397978e05075673cb8">cy_en_rram_verr_status_t</a></td>
+<td class="fieldname">
+acceptBits</td>
+<td class="fielddoc">
+Accepted verify result: <a class="el" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8aa55438d6feece53ada1e4976d81f36be">CY_RRAM_NO_ERROR</a> to <a class="el" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8af5c1bf3afd4048f276d9be35c56c8283">CY_RRAM_TRIPLE_BIT_ERROR</a> failed bits. </td></tr>
+<tr><td class="fieldtype">
+<a id="a462ec338176d1d758fc87b1d68e15551" name="a462ec338176d1d758fc87b1d68e15551"></a><a class="el" href="group__group__rram__enums.html#ga49f647a0c586a583f30d453be6adb12f">cy_en_rram_olr_level_t</a></td>
+<td class="fieldname">
+olrLevel</td>
+<td class="fielddoc">
+Online repair threshold of this attempt. <p><a class="el" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> or above acceptBits, so that a write that would be accepted never uses a spare block. A repair ends the write, so it is normally set on the last attempt only. </p>
+</td></tr>
+</table>
+
+</div>
+</div>
+<a name="structcy__stc__rram__repair__config__t" id="structcy__stc__rram__repair__config__t"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#structcy__stc__rram__repair__config__t">&#9670;&#160;</a></span>cy_stc_rram_repair_config_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">struct cy_stc_rram_repair_config_t</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<table class="fieldtable">
+<tr><th colspan="3">Data Fields</th></tr>
+<tr><td class="fieldtype">
+<a id="a043f1fb9714252225e0bc78d226e7d92" name="a043f1fb9714252225e0bc78d226e7d92"></a>uint8_t</td>
+<td class="fieldname">
+numAttempts</td>
+<td class="fielddoc">
+Number of attempts, 1 to <a class="el" href="group__group__rram__enums.html#gab136cf32511891c0d73d409c339a8363">CY_RRAM_REPAIR_MAX_ATTEMPTS</a>. </td></tr>
+<tr><td class="fieldtype">
+<a id="a3da119b3c3463644756c2a0f7e41d7d9" name="a3da119b3c3463644756c2a0f7e41d7d9"></a><a class="el" href="group__group__rram__enums.html#structcy__stc__rram__repair__attempt__t">cy_stc_rram_repair_attempt_t</a></td>
+<td class="fieldname">
+attempt[<a class="el" href="group__group__rram__enums.html#gab136cf32511891c0d73d409c339a8363">CY_RRAM_REPAIR_MAX_ATTEMPTS</a>]</td>
+<td class="fielddoc">
+Attempts; entries from numAttempts on are ignored. </td></tr>
+</table>
+
+</div>
+</div>
+<h2 class="groupheader">Macro Definition Documentation</h2>
+<a id="ga5fe6339f1c552cc99620a172877b1653" name="ga5fe6339f1c552cc99620a172877b1653"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga5fe6339f1c552cc99620a172877b1653">&#9670;&#160;</a></span>CY_RRAM_REPAIR_CONFIG_DEFAULT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define CY_RRAM_REPAIR_CONFIG_DEFAULT</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line">                                                    { 3U, { { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a0ca1a99798ef49d4c4d1ed1ece3eaaab">CY_RRAM_SINGLE_BIT_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> }, \</div>
+<div class="line">                                                    { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a0ca1a99798ef49d4c4d1ed1ece3eaaab">CY_RRAM_SINGLE_BIT_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> }, \</div>
+<div class="line">                                                    { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a36b8f84f82ce4de6468f1f517c96ba6c">CY_RRAM_DOUBLE_BIT_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> }, \</div>
+<div class="line">                                                    { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8aa55438d6feece53ada1e4976d81f36be">CY_RRAM_NO_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> } } }</div>
+<div class="ttc" id="agroup__group__rram__enums_html_gga37a9d6858865a0397978e05075673cb8a0ca1a99798ef49d4c4d1ed1ece3eaaab"><div class="ttname"><a href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a0ca1a99798ef49d4c4d1ed1ece3eaaab">CY_RRAM_SINGLE_BIT_ERROR</a></div><div class="ttdeci">@ CY_RRAM_SINGLE_BIT_ERROR</div><div class="ttdoc">Single Bit fail.</div><div class="ttdef"><b>Definition:</b> cy_rram.h:464</div></div>
+<div class="ttc" id="agroup__group__rram__enums_html_gga37a9d6858865a0397978e05075673cb8a36b8f84f82ce4de6468f1f517c96ba6c"><div class="ttname"><a href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a36b8f84f82ce4de6468f1f517c96ba6c">CY_RRAM_DOUBLE_BIT_ERROR</a></div><div class="ttdeci">@ CY_RRAM_DOUBLE_BIT_ERROR</div><div class="ttdoc">Double Bit fail.</div><div class="ttdef"><b>Definition:</b> cy_rram.h:465</div></div>
+<div class="ttc" id="agroup__group__rram__enums_html_gga37a9d6858865a0397978e05075673cb8aa55438d6feece53ada1e4976d81f36be"><div class="ttname"><a href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8aa55438d6feece53ada1e4976d81f36be">CY_RRAM_NO_ERROR</a></div><div class="ttdeci">@ CY_RRAM_NO_ERROR</div><div class="ttdoc">No Error.</div><div class="ttdef"><b>Definition:</b> cy_rram.h:463</div></div>
+<div class="ttc" id="agroup__group__rram__enums_html_gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0"><div class="ttname"><a href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a></div><div class="ttdeci">@ CY_RRAM_OLR_OFF</div><div class="ttdoc">Online repair disabled.</div><div class="ttdef"><b>Definition:</b> cy_rram.h:481</div></div>
+</div><!-- fragment -->
+<p>Initializer of the default write sequence: three attempts, the first two accept one failed bit, the last accepts two; online repair off. </p>
+<p>This is the write sequence of the driver without online repair. </p>
+
+</div>
+</div>
+<a id="gaabb10cbdd738114b60654a5a19ab57a2" name="gaabb10cbdd738114b60654a5a19ab57a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaabb10cbdd738114b60654a5a19ab57a2">&#9670;&#160;</a></span>CY_RRAM_REPAIR_CONFIG_OLR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define CY_RRAM_REPAIR_CONFIG_OLR</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line">                                                    { 3U, { { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a0ca1a99798ef49d4c4d1ed1ece3eaaab">CY_RRAM_SINGLE_BIT_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> }, \</div>
+<div class="line">                                                    { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a0ca1a99798ef49d4c4d1ed1ece3eaaab">CY_RRAM_SINGLE_BIT_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> }, \</div>
+<div class="line">                                                    { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8a36b8f84f82ce4de6468f1f517c96ba6c">CY_RRAM_DOUBLE_BIT_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fabd73e52c832dc8527f27288334f77969">CY_RRAM_OLR_GE_3_BITS</a> }, \</div>
+<div class="line">                                                    { <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga37a9d6858865a0397978e05075673cb8aa55438d6feece53ada1e4976d81f36be">CY_RRAM_NO_ERROR</a>, <a class="code hl_enumvalue" href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0">CY_RRAM_OLR_OFF</a> } } }</div>
+<div class="ttc" id="agroup__group__rram__enums_html_gga49f647a0c586a583f30d453be6adb12fabd73e52c832dc8527f27288334f77969"><div class="ttname"><a href="group__group__rram__enums.html#gga49f647a0c586a583f30d453be6adb12fabd73e52c832dc8527f27288334f77969">CY_RRAM_OLR_GE_3_BITS</a></div><div class="ttdeci">@ CY_RRAM_OLR_GE_3_BITS</div><div class="ttdoc">Repair at three or more failed bits.</div><div class="ttdef"><b>Definition:</b> cy_rram.h:484</div></div>
+</div><!-- fragment -->
+<p>Initializer of the recommended sequence with online repair: the default sequence with repair at three or more failed bits on the last attempt only. </p>
+
+</div>
+</div>
 <h2 class="groupheader">Enumeration Type Documentation</h2>
 <a id="gafd342752b2e13a0f640c987c826c9822" name="gafd342752b2e13a0f640c987c826c9822"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#gafd342752b2e13a0f640c987c826c9822">&#9670;&#160;</a></span>cy_en_rram_status_t</h2>
@@ -303,6 +450,9 @@ Enumerations</h2></td></tr>
 <tr><td class="fieldname"><a id="ggafd342752b2e13a0f640c987c826c9822ab18ff0beaa9a12def946b2fadf511731" name="ggafd342752b2e13a0f640c987c826c9822ab18ff0beaa9a12def946b2fadf511731"></a>CY_RRAM_ADDRESS_UPDATE_FAIL&#160;</td><td class="fielddoc"><p>Failed to write NVM_ADDR register for write operation. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="ggafd342752b2e13a0f640c987c826c9822a5ee2cfacfb69b65704c8fad153bb021c" name="ggafd342752b2e13a0f640c987c826c9822a5ee2cfacfb69b65704c8fad153bb021c"></a>CY_RRAM_INIT_FAIL&#160;</td><td class="fielddoc"><p>Failed to retrieve configuration from configuration space in extra area. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="ggafd342752b2e13a0f640c987c826c9822a038b5a80438fdb24c28513cca86a05cd" name="ggafd342752b2e13a0f640c987c826c9822a038b5a80438fdb24c28513cca86a05cd"></a>CY_RRAM_OLR_REPAIR_FAIL&#160;</td><td class="fielddoc"><p>Online repair was attempted but the block still fails: typically no free spare block is left; also if the spare did not verify better or failed the read-back. </p>
+<p>RRAMC v1 only. </p>
 </td></tr>
 </table>
 
@@ -459,6 +609,35 @@ Enumerations</h2></td></tr>
 <tr><td class="fieldname"><a id="gga37a9d6858865a0397978e05075673cb8ad89c7393f6b3a571056e7b6baaf95aef" name="gga37a9d6858865a0397978e05075673cb8ad89c7393f6b3a571056e7b6baaf95aef"></a>CY_RRAM_CONFIG_ERROR&#160;</td><td class="fielddoc"><p>Config error. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="gga37a9d6858865a0397978e05075673cb8aa49b0b00ca2e7fb7d03d6463722330e0" name="gga37a9d6858865a0397978e05075673cb8aa49b0b00ca2e7fb7d03d6463722330e0"></a>CY_RRAM_ALGORITHM_ERROR&#160;</td><td class="fielddoc"><p>Algorithm error. </p>
+</td></tr>
+</table>
+
+</div>
+</div>
+<a id="ga49f647a0c586a583f30d453be6adb12f" name="ga49f647a0c586a583f30d453be6adb12f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga49f647a0c586a583f30d453be6adb12f">&#9670;&#160;</a></span>cy_en_rram_olr_level_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum <a class="el" href="group__group__rram__enums.html#ga49f647a0c586a583f30d453be6adb12f">cy_en_rram_olr_level_t</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Online repair threshold of a write attempt (<a class="el" href="group__group__rram__enums.html#structcy__stc__rram__repair__attempt__t">cy_stc_rram_repair_attempt_t</a>). </p>
+<p>Online repair runs during the write when the number of failed bits reaches the threshold. Available only for the RRAMC v1 controller. </p>
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0" name="gga49f647a0c586a583f30d453be6adb12fa74eef19d700b744cdd50fa28364db8c0"></a>CY_RRAM_OLR_OFF&#160;</td><td class="fielddoc"><p>Online repair disabled. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="gga49f647a0c586a583f30d453be6adb12faf4d8f42dcf250bc7d8f749971515a927" name="gga49f647a0c586a583f30d453be6adb12faf4d8f42dcf250bc7d8f749971515a927"></a>CY_RRAM_OLR_GE_1_BIT&#160;</td><td class="fielddoc"><p>Repair at one or more failed bits. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="gga49f647a0c586a583f30d453be6adb12fa1a6a9c807871329614827a449b995467" name="gga49f647a0c586a583f30d453be6adb12fa1a6a9c807871329614827a449b995467"></a>CY_RRAM_OLR_GE_2_BITS&#160;</td><td class="fielddoc"><p>Repair at two or more failed bits. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="gga49f647a0c586a583f30d453be6adb12fabd73e52c832dc8527f27288334f77969" name="gga49f647a0c586a583f30d453be6adb12fabd73e52c832dc8527f27288334f77969"></a>CY_RRAM_OLR_GE_3_BITS&#160;</td><td class="fielddoc"><p>Repair at three or more failed bits. </p>
+</td></tr>
+<tr><td class="fieldname"><a id="gga49f647a0c586a583f30d453be6adb12fa92b33f727a4ec7bd8f81f365f7e08c8d" name="gga49f647a0c586a583f30d453be6adb12fa92b33f727a4ec7bd8f81f365f7e08c8d"></a>CY_RRAM_OLR_GT_3_BITS&#160;</td><td class="fielddoc"><p>Repair only above three failed bits. </p>
 </td></tr>
 </table>
 

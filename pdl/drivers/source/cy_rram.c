@@ -1,6 +1,6 @@
 /***************************************************************************//**
 * \file cy_rram.c
-* \version 1.10
+* \version 1.20
 *
 * \brief
 * Provides an API implementation of the RRAM driver.
@@ -45,6 +45,13 @@
  * Up to 3 attempts are made to handle correctable ECC errors (1-bit and 2-bit).
  * After the final trial, a 2-bit error is accepted as correctable by hardware ECC. */
 #define CY_RRAM_MAX_WRITE_TRIALS                   (3UL)
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+/* Repair configuration (see cy_stc_rram_repair_config_t). Written from any context
+ * (e.g. an environment monitor ISR) and copied once per block write, both inside a
+ * critical section so a block write never sees a partly updated configuration. */
+static cy_stc_rram_repair_config_t cy_rram_repair_cfg = CY_RRAM_REPAIR_CONFIG_DEFAULT;
+static const cy_stc_rram_repair_config_t cy_rram_repair_cfg_default = CY_RRAM_REPAIR_CONFIG_DEFAULT;
+#endif
 
 /* Mask for extracting the byte offset within a 16-byte RRAM block */
 #define CY_RRAM_BLOCK_OFFSET_MASK                  (CY_RRAM_BLOCK_SIZE_BYTES - 1UL)
@@ -928,6 +935,110 @@ __WEAK bool cy_rram_should_check_ecc(void)
     return true;
 }
 
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+/* Online repair (OLR) and the configurable write sequence are implemented for the
+ * RRAMC v1 controller only. */
+cy_en_rram_status_t Cy_RRAM_SetRepairConfig(RRAMC_Type * base, const cy_stc_rram_repair_config_t *config)
+{
+    bool valid = (NULL != base) && (NULL != config) &&
+                 (config->numAttempts >= 1U) && (config->numAttempts <= CY_RRAM_REPAIR_MAX_ATTEMPTS);
+
+    for (uint32_t i = 0UL; valid && (i < config->numAttempts); i++)
+    {
+        uint32_t accept = (uint32_t)config->attempt[i].acceptBits;
+        uint32_t olrLevel = (uint32_t)config->attempt[i].olrLevel;
+
+        /* The hardware repairs at olrLevel or more failed bits: a threshold at or
+         * below acceptBits would use spare blocks for writes that are accepted anyway. */
+        valid = (accept <= (uint32_t)CY_RRAM_TRIPLE_BIT_ERROR) && (olrLevel <= (uint32_t)CY_RRAM_OLR_GT_3_BITS) &&
+                ((olrLevel == (uint32_t)CY_RRAM_OLR_OFF) || (olrLevel > accept));
+    }
+
+    if (!valid)
+    {
+        return CY_RRAM_BAD_PARAM;
+    }
+
+    uint32_t intState = Cy_SysLib_EnterCriticalSection();
+    cy_rram_repair_cfg = *config;
+    Cy_SysLib_ExitCriticalSection(intState);
+    return CY_RRAM_SUCCESS;
+}
+
+void Cy_RRAM_GetRepairConfig(RRAMC_Type * base, cy_stc_rram_repair_config_t *config)
+{
+    CY_UNUSED_PARAMETER(base); /* single RRAMC v1 instance */
+    CY_ASSERT_L1(NULL != base);
+    CY_ASSERT_L1(NULL != config);
+
+    uint32_t intState = Cy_SysLib_EnterCriticalSection();
+    *config = cy_rram_repair_cfg;
+    Cy_SysLib_ExitCriticalSection(intState);
+}
+
+#if defined(_CY_RRAM_OLR_TEST_HOOKS)
+__WEAK void cy_rram_olr_test_override(uint32_t addr, uint32_t attempt, bool olrArmed,
+                                      cy_en_rram_verr_status_t *verr, bool *olrFlag)
+{
+    (void)addr;
+    (void)attempt;
+    (void)olrArmed;
+    (void)verr;
+    (void)olrFlag;
+}
+#endif
+
+#define CY_RRAM_OLR_NVM_PROG(config)    RRAM_NVM_PROG((config)->base)
+#define CY_RRAM_OLR_NVM_STATUS(config)  RRAM_NVM_STATUS((config)->base)
+
+/* Update NVM_PROG keeping ACTION; STARTOP is written as 0 so the update never
+ * re-triggers the operation. */
+static void Cy_RRAM_OlrUpdateProg(const cy_stc_rram_config_t * config, uint32_t clearMsk, uint32_t setMsk)
+{
+    uint32_t prog = CY_RRAM_OLR_NVM_PROG(config) &
+                    ~(clearMsk | RRAMC_RRAM_SFR_NVM_PROG_STARTOP_Msk);
+    CY_RRAM_OLR_NVM_PROG(config) = prog | setMsk;
+}
+
+static bool Cy_RRAM_OlrFlagIsSet(const cy_stc_rram_config_t * config)
+{
+    return (_FLD2VAL(RRAMC_RRAM_SFR_NVM_STATUS_OLRFLAG, CY_RRAM_OLR_NVM_STATUS(config)) != 0UL);
+}
+
+/* Called when OLRFLAG is set after an attempt with online repair armed. OLRFLAG
+ * only means OLR was called; the repair took effect only if the verify result
+ * after OLR (the spare block's) is within the attempt's ACCEPT and the remapped
+ * block reads back correctly. OLRFLAG is cleared at the start of every block
+ * write (IP spec 'WriteBlock'), so a set flag always belongs to this block.
+ * A failure (no free spare block, no improvement, or the spare still fails)
+ * cannot be told apart by software and is reported as CY_RRAM_OLR_REPAIR_FAIL. */
+static cy_en_rram_status_t Cy_RRAM_OlrFinish(const cy_stc_rram_config_t * config, const uint32_t * blk,
+                                             cy_en_rram_verr_status_t verr, uint32_t accept)
+{
+    volatile uint32_t *nvm_addr = (uint32_t *) config->addr;
+    bool repaired = false;
+
+    if ((uint32_t)verr <= accept)
+    {
+        Cy_RRAM_OlrUpdateProg(config, 0UL, RRAMC_RRAM_SFR_NVM_PROG_RBINVAL_Msk);
+#if defined(__DCACHE_PRESENT) && (__DCACHE_PRESENT == 1U)
+        /* Clean+invalidate: the 16-byte block may share a cache line with other data. */
+        SCB_CleanInvalidateDCache_by_Addr(nvm_addr, (int32_t)CY_RRAM_BLOCK_SIZE_BYTES);
+#endif
+        repaired = true;
+        for (uint32_t wordCount = 0UL; wordCount < CY_RRAM_BLOCK_SIZE_WORDS; wordCount++)
+        {
+            if (nvm_addr[wordCount] != blk[wordCount])
+            {
+                repaired = false;
+            }
+        }
+    }
+
+    return repaired ? CY_RRAM_SUCCESS : CY_RRAM_OLR_REPAIR_FAIL;
+}
+#endif /* (CY_IP_MXS22RRAMC_VERSION == 1u) */
+
 /*******************************************************************************
 * Function Name: Cy_RRAM_UpdateBlock
 ****************************************************************************//**
@@ -1052,10 +1163,30 @@ static cy_en_rram_status_t Cy_RRAM_UpdateBlock(cy_stc_rram_config_t * config, co
         return CY_RRAM_WRITE_OPERATION_ERROR;
     }
 
-    if(config->blockingWrite)
+    bool retryLoop = config->blockingWrite;
+    uint32_t numTrials = CY_RRAM_MAX_WRITE_TRIALS;
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+    /* Blocking writes take the attempts, their acceptance and online repair from the
+     * repair configuration, copied once per block so a change from another context
+     * takes effect from the next block. OTP writes always use the default sequence.
+     * Non-blocking writes make a single attempt and never arm online repair. */
+    cy_stc_rram_repair_config_t repairCfg = cy_rram_repair_cfg_default;
+    if (retryLoop && !is_otp)
     {
-        for (uint32_t trials = 0; trials < CY_RRAM_MAX_WRITE_TRIALS; trials++)
+        Cy_RRAM_GetRepairConfig(config->base, &repairCfg);
+    }
+    numTrials = repairCfg.numAttempts;
+#endif
+    if(retryLoop)
+    {
+        for (uint32_t trials = 0; trials < numTrials; trials++)
         {
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+            uint32_t olren = (uint32_t)repairCfg.attempt[trials].olrLevel;
+            uint32_t accept = (uint32_t)repairCfg.attempt[trials].acceptBits;
+            bool olrAttempt = (olren != 0UL);
+#endif
+
             /* Initiate AHB write transactions */
             for (uint32_t wordCount = 0UL; wordCount < CY_RRAM_BLOCK_SIZE_WORDS; wordCount++)
             {
@@ -1069,6 +1200,14 @@ static cy_en_rram_status_t Cy_RRAM_UpdateBlock(cy_stc_rram_config_t * config, co
             #if defined(__DCACHE_PRESENT) && (__DCACHE_PRESENT == 1U)
             SCB_CleanDCache_by_Addr((uint32_t *)nvm_addr, (int32_t)CY_RRAM_BLOCK_SIZE_BYTES);
             #endif
+
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+            if (olrAttempt)
+            {
+                Cy_RRAM_OlrUpdateProg(config, RRAMC_RRAM_SFR_NVM_PROG_OLREN_Msk,
+                                      _VAL2FLD(RRAMC_RRAM_SFR_NVM_PROG_OLREN, olren));
+            }
+#endif
 
 #if (CY_IP_MXS22RRAMC_VERSION == 2u)
             Cy_RRAM_StartOperation(config->base, config->subRegionMacroIdx);
@@ -1088,6 +1227,12 @@ static cy_en_rram_status_t Cy_RRAM_UpdateBlock(cy_stc_rram_config_t * config, co
 
             if(timeout == 0UL)
             {
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+                if (olrAttempt)
+                {
+                    Cy_RRAM_OlrUpdateProg(config, RRAMC_RRAM_SFR_NVM_PROG_OLREN_Msk, 0UL);
+                }
+#endif
                 status = CY_RRAM_OPERATION_TIME_OUT_ERROR;
                 break;
             }
@@ -1096,11 +1241,32 @@ static cy_en_rram_status_t Cy_RRAM_UpdateBlock(cy_stc_rram_config_t * config, co
 #else
             cy_en_rram_verr_status_t verrStatus= CY_RRAM_GetFailBitInfo(config->base);
 #endif
+#if (CY_IP_MXS22RRAMC_VERSION == 1u)
+            bool olrFlag = false;
 
+            if (olrAttempt)
+            {
+                Cy_RRAM_OlrUpdateProg(config, RRAMC_RRAM_SFR_NVM_PROG_OLREN_Msk, 0UL);
+                olrFlag = Cy_RRAM_OlrFlagIsSet(config);
+            }
+#if defined(_CY_RRAM_OLR_TEST_HOOKS)
+            cy_rram_olr_test_override(config->addr, trials, olrAttempt, &verrStatus, &olrFlag);
+#endif
+
+            if (olrAttempt && olrFlag)
+            {
+                status = Cy_RRAM_OlrFinish(config, blk.w, verrStatus, accept);
+                break;
+            }
+
+            /* Accept the attempt within its configured number of failed bits */
+            if ((uint32_t)verrStatus <= accept)
+#else
             /* if no error or single bit error then return success. After final trial if there is a two bit error then also return success */
             if((verrStatus == CY_RRAM_NO_ERROR) ||
                (verrStatus == CY_RRAM_SINGLE_BIT_ERROR) ||
                ((verrStatus == CY_RRAM_DOUBLE_BIT_ERROR) && (trials == (CY_RRAM_MAX_WRITE_TRIALS - 1UL))))
+#endif
             {
                 status = CY_RRAM_SUCCESS;
                 break;

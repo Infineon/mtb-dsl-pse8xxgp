@@ -368,7 +368,7 @@
                group='LP Mode ADC Settings'
                visible='`${(operatingMode eq "LowPower")}`'
                editable='true'
-               desc='Automatically sets sample rates for scan groups by adjusting sample times and accumulation. Not reccomended for Low Power designs.'
+               desc='Automatically sets the sample time (and the accumulation count, if Accumulation Mode is enabled) of each scan group to achieve the conversion rate / time set in the Scan Group. Global Sample Times 0-3 are shared between the scan groups: each scan group reuses a Global Sample Time that reaches its target or takes a free one, so up to 4 different sample times are calculated. Not recommended for Low Power designs.'
                default='false'/>
 
     <Repeat count='4'>
@@ -444,13 +444,21 @@
                group='HS Mode ADC Settings'
                visible='`${(operatingMode eq "HighSpeed")}`'
                editable='true'
-               desc='Automatically sets sample rates for scan groups by adjusting sample times and accumulation.'
+               desc='Automatically sets the sample time (and the accumulation count, if Accumulation Mode is enabled) of each scan group to achieve the conversion rate / time set in the Scan Group. Global Sample Times 0-3 are shared between the scan groups: each scan group reuses a Global Sample Time that reaches its target or takes a free one, so up to 4 different sample times are calculated.'
                default='false'/>
 
       <ParamString id='resource_srss_clock_hfclk9' name='resource_srss_clock_hfclk9' group='Internal' visible='`${debug}`' editable='false' desc=''
                 default='`${"srss[0].clock[0].hfclk[9]"}`' />
       <ParamString id='externvalue_frequency' name='externvalue_frequency' group='Internal'  visible='`${debug}`' editable='false' desc=''
                  default='`${(getExposedMember(resource_srss_clock_hfclk9, "frequency"))}`'/>
+
+    <ParamString id='autosetSampleTimeInfo'
+                 name='Global Sample Times'
+                 group='Sample Times'
+                 visible='`${(operatingMode eq "HighSpeed") ? hsAutosetConversionRate : lpAutosetConversionRate}`'
+                 editable='false'
+                 desc='With Autoset Conversion Rate enabled, Global Sample Times 0-3 are calculated from the target conversion rate / time of the scan groups (unused ones keep the register default). See the Scan Group for the used Global Sample Time and achieved conversion rate.'
+                 default='Calculated by the Scan Groups (Autoset Conversion Rate)'/>
 
     <Repeat count='4'>
       <ParamRange id='hsGlobalSampleTime$idx'
@@ -459,8 +467,8 @@
                   min='4'
                   max='1024'
                   resolution='1'
-                  visible='`${(operatingMode eq "HighSpeed")}`'
-                  editable='`${(!hsAutosetConversionRate)}`'
+                  visible='`${(operatingMode eq "HighSpeed") &amp;&amp; (!hsAutosetConversionRate)}`'
+                  editable='true'
                   desc='Global Sample Time $idx in ADC clock cycles that can be used for individual channels.'
                   default='32'/>
 
@@ -470,7 +478,7 @@
       <ParamString id='hsGlobalActualTime$idx'
           name='Global Actual Time $idx'
           group='Sample Times'
-          visible='`${operatingMode eq "HighSpeed"}`'
+          visible='`${(operatingMode eq "HighSpeed") &amp;&amp; (!hsAutosetConversionRate)}`'
           editable='false'
           desc='Actual time in ADC clock cycles = Sample Time $idx / CLK_HF9'
           default='`${hsactualTime$idx ge 0.001 ? "" . hsactualTime$idx * 1000 . " m" :
@@ -855,6 +863,40 @@
               default='`${($idx == 0) ? 0 : (getParamValue("groupEntryAddr" . ($idx - 1)) + getParamValue("group_" . ($idx - 1) . "_scanCnt"))}`'
               min='0' max='32' resolution='1' visible='`${debug}`' editable='false' desc='' />
     </Repeat>
+
+<!-- Autoset Conversion Rate: SAMPLE_TIME0-3 are taken from the slot table of the last scan group that has scans -->
+    <ParamRange id='autoLastGroup' name='autoLastGroup' group='Internal' min='0' max='31' resolution='1' visible='`${debug}`' editable='false' desc=''
+                default='`${(group_31_scanCnt &gt; 0) ? 31 :
+                             (group_30_scanCnt &gt; 0) ? 30 :
+                             (group_29_scanCnt &gt; 0) ? 29 :
+                             (group_28_scanCnt &gt; 0) ? 28 :
+                             (group_27_scanCnt &gt; 0) ? 27 :
+                             (group_26_scanCnt &gt; 0) ? 26 :
+                             (group_25_scanCnt &gt; 0) ? 25 :
+                             (group_24_scanCnt &gt; 0) ? 24 :
+                             (group_23_scanCnt &gt; 0) ? 23 :
+                             (group_22_scanCnt &gt; 0) ? 22 :
+                             (group_21_scanCnt &gt; 0) ? 21 :
+                             (group_20_scanCnt &gt; 0) ? 20 :
+                             (group_19_scanCnt &gt; 0) ? 19 :
+                             (group_18_scanCnt &gt; 0) ? 18 :
+                             (group_17_scanCnt &gt; 0) ? 17 :
+                             (group_16_scanCnt &gt; 0) ? 16 :
+                             (group_15_scanCnt &gt; 0) ? 15 :
+                             (group_14_scanCnt &gt; 0) ? 14 :
+                             (group_13_scanCnt &gt; 0) ? 13 :
+                             (group_12_scanCnt &gt; 0) ? 12 :
+                             (group_11_scanCnt &gt; 0) ? 11 :
+                             (group_10_scanCnt &gt; 0) ? 10 :
+                             (group_9_scanCnt &gt; 0) ? 9 :
+                             (group_8_scanCnt &gt; 0) ? 8 :
+                             (group_7_scanCnt &gt; 0) ? 7 :
+                             (group_6_scanCnt &gt; 0) ? 6 :
+                             (group_5_scanCnt &gt; 0) ? 5 :
+                             (group_4_scanCnt &gt; 0) ? 4 :
+                             (group_3_scanCnt &gt; 0) ? 3 :
+                             (group_2_scanCnt &gt; 0) ? 2 :
+                             (group_1_scanCnt &gt; 0) ? 1 : 0}`'/>
 
     <ParamBool id='adcIsUsed' name='adcIsUsed' group='Internal' editable='false' visible='false' desc='' default='`${((operatingMode eq "LowPower") ? (lpMuxResultMaskValue != 0) : ((lpMuxResultMaskValue != 0) || (hsGpioResultMaskValue != 0))) &amp;&amp; (total_scanCnt != 0)}`' />
 
@@ -1256,7 +1298,7 @@
       <ConfigStruct name='`${INST_NAME_adc}`_sta_hs_cfg' type='cy_stc_autanalog_sar_sta_hs_t' const='`${inFlash}`' public='true' include='`${operatingMode eq "HighSpeed"}`'>
         <Member name='hsVref' value='`${hsModeVrefSelect}`' />
         <ConfigArray name='hsSampleTime' type='nested' const='false' public='true' include='true'>
-          <ArrayElement value='`${hsGlobalSampleTime$idx{0} - 1}`U' count='4'/>
+          <ArrayElement value='`${(hsAutosetConversionRate &amp;&amp; (total_scanCnt &gt; 0)) ? (cast(int64, getExposedMember(getParamValue("resource_group_" . autoLastGroup), "autoSlotVal" . $idx{0})) - 1) : (hsGlobalSampleTime$idx{0} - 1)}`U' count='4'/>
         </ConfigArray>
         <ConfigArray name='hsGpioChan' type='nested' const='false' public='true' include='true'>
           <ArrayElement value='`${(gpiochan_$idx{0}_enabled) ? "&amp;" . getExposedMember(resource_sar, "INST_NAME_adc") . "_gpio_ch_cfg[" . $idx{0} . "U]" : "NULL"}`' count='8'/>
@@ -1278,7 +1320,7 @@
         <Member name='lpDiffEn' value='`${differentialMode}`' />
         <Member name='lpVref'   value='`${lpModeVrefSelect}`' />
         <ConfigArray name='lpSampleTime' type='nested' const='false' public='true' include='true'>
-          <ArrayElement value='`${lpGlobalSampleTime$idx{0} - 1}`U' count='4'/>
+          <ArrayElement value='`${(lpAutosetConversionRate &amp;&amp; (total_scanCnt &gt; 0)) ? (cast(int64, getExposedMember(getParamValue("resource_group_" . autoLastGroup), "autoSlotVal" . $idx{0})) - 1) : (lpGlobalSampleTime$idx{0} - 1)}`U' count='4'/>
         </ConfigArray>
       </ConfigStruct>
 

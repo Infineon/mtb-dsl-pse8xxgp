@@ -164,6 +164,16 @@
       <ParamString id='groupScanCnt$idx' name='groupScanCnt$idx' group='Internal' visible='`${debug}`' editable='false' desc='' default='`${getExposedMember(resource_sar, "sar_group_$idx_scanCnt")}`'/>
     </Repeat>
 
+<!-- Autoset Conversion Rate: the Global Sample Time slot, sample time and accumulation count are calculated by the Scan Group -->
+    <ParamBool id='autosetActive' name='autosetActive' group='Internal' visible='`${debug}`' editable='false' desc=''
+               default='`${(operatingMode eq "HighSpeed") ? hsAutosetConversionRate : lpAutosetConversionRate}`'/>
+    <ParamString id='autoSlot' name='autoSlot' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${getExposedMember(resource_group, "autoSlot")}`'/>
+    <ParamString id='autoSampleTime' name='autoSampleTime' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${getExposedMember(resource_group, "autoSampleTime")}`'/>
+    <ParamString id='autoAccNum' name='autoAccNum' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${cast(int64, getExposedMember(resource_group, "autoAccNum"))}`'/>
+
 <!-- LPPASS internal parameters -->
     <ParamString id='rootGroupName' name='rootGroupName' group='Internal' visible='`${debug}`' desc='' editable='false'
                  default='Sequencer Configuration'/>
@@ -226,17 +236,17 @@
                name='Sample Time'
                group='`${rootGroupName}`'
                visible='`${(channelMuxEnable || channelGpioEnable)}`'
-               editable='`${!(operatingMode eq "HighSpeed" ? hsAutosetConversionRate : lpAutosetConversionRate)}`'
-               desc='Enable a Global Sampling time for this scan'
-               default='`${!(operatingMode eq "HighSpeed" ? hsAutosetConversionRate : lpAutosetConversionRate)}`'/>
+               editable='`${!autosetActive}`'
+               desc='Enable a Global Sampling time for this scan. Set automatically when Autoset Conversion Rate is enabled.'
+               default='true'/>
 
     <ParamChoice id='sampleTimeSelect'
                  name='Sample Time Select'
                  group='`${rootGroupName}`'
                  visible='`${(channelMuxEnable || channelGpioEnable) &amp;&amp; (sampleTimeEnable)}`'
-                 editable='true'
-                 desc='Sample time clocks, uS'
-                                          default='CY_AUTANALOG_SAR_SAMPLE_TIME0'>
+                 editable='`${!autosetActive}`'
+                 desc='Sample time clocks, uS. Set automatically to the Global Sample Time of the scan group when Autoset Conversion Rate is enabled.'
+                                          default='`${autosetActive ? ("CY_AUTANALOG_SAR_SAMPLE_TIME" . autoSlot) : "CY_AUTANALOG_SAR_SAMPLE_TIME0"}`'>
       <Entry name='Global Sample Time $idx' value='CY_AUTANALOG_SAR_SAMPLE_TIME$idx' visible='true' repeatCount='4'/>
     </ParamChoice>
 
@@ -244,17 +254,17 @@
                name='Accumulation Enable'
                group='`${rootGroupName}`'
                visible='`${(channelMuxEnable || channelGpioEnable) &amp;&amp; (accMode ne "CY_AUTANALOG_SAR_ACC_DISABLED")}`'
-               editable='`${!(operatingMode eq "HighSpeed" ? hsAutosetConversionRate : lpAutosetConversionRate)}`'
-               desc='Enable accumulation over multiple samples'
-               default='`${!(operatingMode eq "HighSpeed" ? hsAutosetConversionRate : lpAutosetConversionRate)}`'/>
+               editable='`${!autosetActive}`'
+               desc='Enable accumulation over multiple samples. Set automatically when Autoset Conversion Rate is enabled.'
+               default='`${autosetActive ? (autoAccNum &gt; 1) : true}`'/>
 
     <ParamChoice id='accCount'
                  name='Accumulation Count'
                  group='`${rootGroupName}`'
                  visible='`${(channelMuxEnable || channelGpioEnable) &amp;&amp; (accumulationEnable) &amp;&amp; (accMode ne "CY_AUTANALOG_SAR_ACC_DISABLED")}`'
-                 editable='true'
-                 desc='Number of samples accumulated '
-                    default='CY_AUTANALOG_SAR_ACC_CNT2'>
+                 editable='`${!autosetActive}`'
+                 desc='Number of samples accumulated. Set automatically when Autoset Conversion Rate is enabled.'
+                    default='`${(autosetActive &amp;&amp; (autoAccNum &gt; 1)) ? ("CY_AUTANALOG_SAR_ACC_CNT" . autoAccNum) : "CY_AUTANALOG_SAR_ACC_CNT2"}`'>
       <Entry name='2'   value='CY_AUTANALOG_SAR_ACC_CNT2'   visible='true'/>
       <Entry name='4'   value='CY_AUTANALOG_SAR_ACC_CNT4'   visible='true'/>
       <Entry name='8'   value='CY_AUTANALOG_SAR_ACC_CNT8'   visible='true'/>
@@ -268,7 +278,8 @@
 <!-- Achieved Conversion Time helpers, declared right after the
      accumulation parameters they depend on (declaration-order evaluation). -->
     <ParamString id='selectedSampleClocks' name='selectedSampleClocks' group='Internal' visible='`${debug}`' editable='false' desc=''
-                 default='`${!sampleTimeEnable ? globalSampleTime0 :
+                 default='`${autosetActive ? autoSampleTime :
+                             !sampleTimeEnable ? globalSampleTime0 :
                              (sampleTimeSelect eq CY_AUTANALOG_SAR_SAMPLE_TIME1) ? globalSampleTime1 :
                              (sampleTimeSelect eq CY_AUTANALOG_SAR_SAMPLE_TIME2) ? globalSampleTime2 :
                              (sampleTimeSelect eq CY_AUTANALOG_SAR_SAMPLE_TIME3) ? globalSampleTime3 : globalSampleTime0}`'/>
@@ -284,8 +295,11 @@
                               (accCount eq CY_AUTANALOG_SAR_ACC_CNT128) ? 128 :
                               (accCount eq CY_AUTANALOG_SAR_ACC_CNT256) ? 256 : 1) : 1}`'/>
 
+    <ParamString id='convClocks' name='convClocks' group='Internal' visible='`${debug}`' editable='false' desc=''
+                 default='`${(operatingMode eq "LowPower") ? 14 : 16}`'/>
+
     <ParamString id='conversionTimeSec' name='conversionTimeSec' group='Internal' visible='`${debug}`' editable='false' desc=''
-                 default='`${(cast(float, adcClockFreq) &gt; 0.0) ? ((cast(float, selectedSampleClocks) + 16.0) * cast(float, accCountNum) / cast(float, adcClockFreq)) : 0.0}`'/>
+                 default='`${(cast(float, adcClockFreq) &gt; 0.0) ? ((cast(float, selectedSampleClocks) + cast(float, convClocks)) * cast(float, accCountNum) / cast(float, adcClockFreq)) : 0.0}`'/>
 
     <ParamChoice id='calibrationInRuntime'
                  name='Calibration in Runtime'
@@ -503,7 +517,7 @@
                  group='`${rootGroupName}`'
                  visible='`${(channelMuxEnable || channelGpioEnable)}`'
                  editable='false'
-                 desc='Expected conversion time for this scan = (Sample Time clocks + 16) * Accumulation Count / ADC clock frequency'
+                 desc='Expected conversion time for this scan = (Sample Time clocks + conversion clocks: 16 in HS, 14 in LP) * Accumulation Count / ADC clock frequency'
                  default='`${conversionTimeSec ge 0.001 ? "" . conversionTimeSec * 1000 . " m" :
                              conversionTimeSec ge 0.000001 ? "" . conversionTimeSec * 1000000 . " u" :
                              conversionTimeSec ge 0.000000001 ? "" . conversionTimeSec * 1000000000 . " n" :

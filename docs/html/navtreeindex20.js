@@ -245,9 +245,9 @@ var NAVTREEINDEX20 =
 "group__group__rram__data__structures.html#ae7c8a6867f06d52c8491df781aa57857":[2,2,22,2,0,1],
 "group__group__rram__data__structures.html#structcy__stc__rram__nvm__rgn__info__t":[2,2,22,2,0],
 "group__group__rram__enums.html":[2,2,22,0],
-"group__group__rram__enums.html#ga2cd8e600602141f32af6d4bb707175fd":[2,2,22,0,1],
-"group__group__rram__enums.html#ga37a9d6858865a0397978e05075673cb8":[2,2,22,0,6],
-"group__group__rram__enums.html#ga855ac505e4b109c962b3088b9bfbe87e":[2,2,22,0,7],
-"group__group__rram__enums.html#ga8c5aee435bae11760144bb034fca364c":[2,2,22,0,4],
-"group__group__rram__enums.html#ga8ca3563334bdd5f808c929837f4e107e":[2,2,22,0,2]
+"group__group__rram__enums.html#a043f1fb9714252225e0bc78d226e7d92":[2,2,22,0,1,0],
+"group__group__rram__enums.html#a2067214d4d5b0cf1a7c2f7403ba72206":[2,2,22,0,0,0],
+"group__group__rram__enums.html#a3da119b3c3463644756c2a0f7e41d7d9":[2,2,22,0,1,1],
+"group__group__rram__enums.html#a462ec338176d1d758fc87b1d68e15551":[2,2,22,0,0,1],
+"group__group__rram__enums.html#ga2cd8e600602141f32af6d4bb707175fd":[2,2,22,0,6]
 };
